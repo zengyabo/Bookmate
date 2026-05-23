@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bookmate - Shadow of the Alchemist</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#4e453b",
+                        "on-tertiary-fixed-variant": "#8c1520",
+                        "inverse-primary": "#e7c090",
+                        "on-primary-container": "#795b34",
+                        "secondary-fixed-dim": "#adc8f5",
+                        "error-container": "#ffdad6",
+                        "secondary-container": "#b5d0fd",
+                        "surface-bright": "#fff8f4",
+                        "tertiary-fixed": "#ffdad8",
+                        "on-primary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e9e1db",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#efe7e1",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed-variant": "#2d486d",
+                        "surface-dim": "#e0d9d3",
+                        "primary-fixed-dim": "#e7c090",
+                        "on-tertiary-fixed": "#410006",
+                        "primary-fixed": "#ffddb6",
+                        "on-tertiary-container": "#b13236",
+                        "secondary-fixed": "#d5e3ff",
+                        "inverse-on-surface": "#f8efe9",
+                        "tertiary": "#ae2f34",
+                        "surface-container": "#f5ece6",
+                        "on-surface": "#1e1b18",
+                        "on-secondary-fixed": "#001c3b",
+                        "outline-variant": "#d2c4b7",
+                        "surface-tint": "#775932",
+                        "inverse-surface": "#34302c",
+                        "on-background": "#1e1b18",
+                        "on-secondary-container": "#3e5980",
+                        "surface-container-highest": "#e9e1db",
+                        "on-secondary": "#ffffff",
+                        "primary": "#775932",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-container": "#ffd6a5",
+                        "secondary": "#455f87",
+                        "tertiary-fixed-dim": "#ffb3b0",
+                        "on-primary-fixed-variant": "#5c421d",
+                        "on-primary-fixed": "#2a1800",
+                        "background": "#fff8f4",
+                        "tertiary-container": "#ffd2d0",
+                        "surface-container-low": "#faf2ec",
+                        "outline": "#80756a",
+                        "surface": "#fff8f4"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "h1": ["Noto Serif SC"],
+                        "h2": ["Noto Serif SC"],
+                        "h3": ["Noto Serif SC"],
+                        "serif": ["Noto Serif SC"],
+                    },
+                }
+            }
+        }
+    </script>
+<style>
+        .page-curl {
+            box-shadow: inset -15px 0 15px -10px rgba(0,0,0,0.05);
+        }
+        .ai-glow {
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.3), 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .text-reading {
+            line-height: 2;
+            letter-spacing: 0.01em;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-[#FFFDF5] text-on-surface font-body-md overflow-hidden h-screen flex flex-col">
+<!-- Top Navigation Shell -->
+<header class="fixed top-0 w-full z-50 bg-[#FFFDF5CC] backdrop-blur-md border-b border-[#E5E1D5] h-16 px-5 flex justify-between items-center">
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:opacity-80 transition-opacity active:scale-95">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-serif font-bold text-xl text-slate-900">第四章：潮汐</h1>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-serif text-xs text-on-surface-variant/70 italic">阅读时长 12min</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-primary-container">
+<img alt="User" class="w-full h-full object-cover" data-alt="A small, elegant user profile avatar showing a soft-focus photographic portrait of a person with scholarly features, wearing subtle wire-rimmed glasses. The lighting is warm and natural, suggesting a library or study setting. The overall aesthetic is clean, professional, and fits within the academic elegance theme of the application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbTPCP0qfo6Ke3mn7PDaQ6eUim2R0FnOza0wYHAdFh2PKbpdzAZJJYY4GuNyjmtQpOTlAXL7KAXFRzNFuACcJE-5Qy1kc694ZxYaMh8KnpNO6tYTPTeCCexzrMEAtQgMus2FIb7WnjpYmnFQbmCeurkaBQ8SRRAnnFljTKhh456d90e3byBW7S_JN2vbdFyyycu5bZ8J7iFR8KCLlIPfP61XDHvnvspPm6qs6Zi6qB_uO62irZeO3Dh1ZuBw_9X3YjtFcnRotujJc"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow pt-24 pb-32 px-margin-mobile relative page-curl">
+<div class="max-w-xl mx-auto space-y-lg">
+<article class="font-serif text-reading text-body-lg text-slate-800">
+<p class="mb-6">
+                    群山在晨雾中若隐若现，炼金术士踩在湿润的苔藓上，每一步都显得异常沉重。山涧的流水声像是某种古老的咒语，在空旷的谷底回荡。他能感觉到空气中弥漫着一种不同寻常的波动，那是潮汐将至的预兆。
+                </p>
+<p class="mb-6">
+                    在《炼金术士之影》的记载中，潮汐并非来自海洋，而是大地深处能量的律动。每隔一个世纪，这种力量便会涌向地表，将普通的岩石转化为蕴含魔力的晶体。
+                </p>
+<p class="mb-6">
+                    他停下脚步，从背囊中取出那个刻满符文的铜盘。指针在剧烈颤动，金色的光芒在指针尖端跳跃，仿佛某种被困住的生灵正试图挣脱束缚。群山的阴影正随着太阳的升起而逐渐拉长，就像无数双无形的手，正慢慢合拢。
+                </p>
+<p class="mb-6">
+                    "就在这里，"他低声自语，声音消散在冷冽的空气中。前方是一个被遗忘的祭坛，石柱上缠绕着枯萎的藤蔓，却在清晨的微光中透出一丝诡异的生机。
+                </p>
+</article>
+</div>
+<!-- Toast Notification -->
+<div class="absolute bottom-24 left-1/2 -translate-x-1/2 z-40">
+<div class="bg-inverse-surface text-inverse-on-surface px-md py-sm rounded-full shadow-lg flex items-center gap-2 text-caption backdrop-blur-md opacity-90">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>已恢复至第 142 页</span>
+<button class="ml-2 text-primary-fixed-dim font-bold">返回上次</button>
+</div>
+</div>
+</main>
+<!-- Floating AI Assistant -->
+<button class="fixed bottom-24 right-5 z-50 w-14 h-14 bg-gradient-to-br from-[#FF6B6B] to-[#FFD6A5] rounded-full flex items-center justify-center text-white ai-glow transition-transform active:scale-90">
+<span class="material-symbols-outlined text-2xl" data-weight="fill">auto_awesome</span>
+</button>
+<!-- Bottom Control Bar (Glassmorphism) -->
+<footer class="fixed bottom-0 w-full z-50 bg-[#FFFDF5CC] dark:bg-slate-900/80 backdrop-blur-xl border-t border-[#E5E1D5] rounded-t-2xl shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+<div class="h-24 px-5 flex flex-col justify-center gap-4">
+<!-- Progress Slider -->
+<div class="flex items-center gap-3 w-full">
+<span class="text-[10px] font-serif text-on-surface-variant/60">0%</span>
+<div class="relative flex-grow h-1 bg-[#E5E1D5] rounded-full overflow-hidden">
+<div class="absolute left-0 top-0 h-full w-[42%] bg-[#FF6B6B] rounded-full shadow-[0_0_8px_rgba(255,107,107,0.4)]"></div>
+</div>
+<span class="text-[10px] font-serif text-on-surface-variant/60">100%</span>
+</div>
+<!-- Controls -->
+<div class="flex justify-around items-center">
+<button class="flex flex-col items-center justify-center text-slate-900/60 hover:text-[#FF6B6B] transition-colors">
+<span class="material-symbols-outlined">dark_mode</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-900/60 hover:text-[#FF6B6B] transition-colors">
+<span class="material-symbols-outlined">text_fields</span>
+</button>
+<button class="flex flex-col items-center justify-center text-[#FF6B6B] scale-110">
+<span class="material-symbols-outlined" data-weight="fill">library_books</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-900/60 hover:text-[#FF6B6B] transition-colors">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+</div>
+</footer>
+<!-- Background Elements -->
+<div class="fixed inset-0 pointer-events-none -z-10">
+<div class="absolute top-0 right-0 w-full h-full opacity-[0.03]">
+<img alt="Texture" class="w-full h-full object-cover" data-alt="A delicate and extremely subtle texture of aged parchment paper with faint, organic watermarks and microscopic fibers. The color is a soft cream and ivory, matching a morning glow aesthetic. The texture provides a tactile sensation of a high-quality physical book, creating a serene and focused academic atmosphere for digital reading." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDeoCl_1fGKVGAtMAMiTLwkRxXNqWY0N7AToZNoWSTcLob9gNCSwdPGGl7bt0tyA7wuCVrmy8yyWxiqT_dDuXwsdgTQk6fOkf5IjqSmfVPe0hiBApKvN9HGYjj5RcE_8vrvNY4bazmdgG9AacMTFVmlCIQqHxEuQb3sVCwAPKoLXkTOQeGUfKxlbNSAe9eh2POa_RyLtFcFEfnFvN62dsKzGYEdDJGm1fU-eyg7YneUU7FytD2utGO5bWATZAjpm8Nu14qiRnUAUBY"/>
+</div>
+</div>
+</body></html>

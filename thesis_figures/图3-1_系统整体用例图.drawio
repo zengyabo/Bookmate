@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-05-15T00:00:00.000Z" version="24.0.0">
+  <diagram id="fig3-1" name="图3-1 系统整体用例图">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="系统整体用例图" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1F4E79;fontColor=#FFFFFF;fontSize=18;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="400" y="20" width="300" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="注册用户" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="120" y="350" width="40" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="管理员" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="350" width="40" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" value="注册登录" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="100" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" value="个人主页" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="170" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" value="资料编辑" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" value="书架管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="310" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" value="在线阅读" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="380" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" value="发布动态" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="450" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" value="评论点赞" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="520" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" value="关注用户" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="590" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" value="AI助手" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="660" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" value="阅读统计" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="730" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" value="成就系统" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="100" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" value="排行榜" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="170" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" value="阅读挑战" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="240" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" value="读书小组" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="310" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc15" value="好友共读" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="380" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc16" value="书签笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="450" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc17" value="书评管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="520" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc18" value="书籍搜索" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="590" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc19" value="用户搜索" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="660" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc20" value="通知管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="500" y="730" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc21" value="用户管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="100" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc22" value="书籍管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="170" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc23" value="内容审核" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="240" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc24" value="系统配置" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="310" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc25" value="举报处理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="380" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc26" value="数据统计" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F8CECC;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="450" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow1" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow2" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc2">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow3" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc3">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow4" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc4">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow5" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc5">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow6" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc6">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow7" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc7">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow8" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc8">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow9" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc9">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow10" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc10">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow11" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc11">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow12" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc12">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow13" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc13">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow14" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc14">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow15" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc15">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow16" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc16">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow17" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc17">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow18" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc18">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow19" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc19">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow20" value="" style="endArrow=none;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="uc20">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow21" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc21" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow22" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc22" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow23" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc23" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow24" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc24" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow25" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc25" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow26" value="" style="endArrow=none;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.5;" edge="1" parent="1" source="uc26" target="admin">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="system" value="社交读书系统" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;fontSize=14;fontStyle=1;align=center;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="250" y="80" width="600" height="720" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

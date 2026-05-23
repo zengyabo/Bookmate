@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- 书本主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20 L30,28 L30,76 L54,84 L78,76 L78,28 Z" />
+    
+    <!-- 书脊 -->
+    <path
+        android:fillColor="#E8E8E8"
+        android:pathData="M54,20 L54,84 L58,82 L58,22 Z" />
+    
+    <!-- 书页线条 -->
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M34,34 L50,29 L50,31 L34,36 Z" />
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M34,40 L50,35 L50,37 L34,42 Z" />
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M34,46 L50,41 L50,43 L34,48 Z" />
+    
+    <!-- 右侧书页线条 -->
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M58,29 L74,34 L74,36 L58,31 Z" />
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M58,35 L74,40 L74,42 L58,37 Z" />
+    <path
+        android:fillColor="#CCCCCC"
+        android:pathData="M58,41 L74,46 L74,48 L58,43 Z" />
+    
+    <!-- 社交对话气泡 -->
+    <path
+        android:fillColor="#FF6B6B"
+        android:pathData="M68,52 C68,48 72,44 78,44 C84,44 88,48 88,52 C88,56 84,60 78,60 L72,60 L68,66 L68,60 C68,60 68,52 68,52 Z" />
+    
+    <!-- 对话气泡中的心形 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,48 C78,46 75,44 73,46 C71,48 71,51 73,53 L78,58 L83,53 C85,51 85,48 83,46 C81,44 78,46 78,48 Z" />
+</vector>

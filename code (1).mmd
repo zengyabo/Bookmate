@@ -1,0 +1,91 @@
+%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 20, "rankSpacing": 30}, "theme": "base", "themeVariables": {"fontSize": "16px", "edgeLabelBackground": "#ffffff", "lineColor": "#000000"}}}%%
+flowchart TD
+    %% 样式：纯黑白，无圆角
+    classDef ent fill:#fff,stroke:#000,stroke-width:2px,rx:0px,ry:0px,font-size:16px,font-weight:bold;
+    classDef rel fill:#fff,stroke:#000,stroke-width:2px,rx:0px,ry:0px,font-size:14px;
+
+    %% ================= 核心主轴 (最短路径) =================
+    User[用户]:::ent
+    
+    %% 阅读和收藏水平并排，紧贴用户和书籍
+    Read{阅读}:::rel
+    Collect{收藏}:::rel
+    
+    Book[书籍]:::ent
+
+    User -->|M:N| Read
+    Read -->|M:N| Book
+    User -->|M:N| Collect
+    Collect -->|M:N| Book
+
+    %% ================= 左侧业务 (水平展开，不占垂直空间) =================
+    %% 书单
+    Create{创建}:::rel
+    BookList[书单]:::ent
+    IncludeL{包含}:::rel
+    
+    User -->|1:N| Create
+    Create -->|1:N| BookList
+    BookList -->|M:N| IncludeL
+    IncludeL -->|1:N| Book
+
+    %% 书评
+    Write{撰写}:::rel
+    Review[书评]:::ent
+    TargetR{针对}:::rel
+    
+    User -->|1:N| Write
+    Write -->|1:N| Review
+    Review -->|N:1| TargetR
+    TargetR -->|1:1| Book
+
+    %% ================= 右侧业务 (水平展开) =================
+    %% 动态
+    Post{发布}:::rel
+    Dynamic[动态]:::ent
+    ContainD{包含}:::rel
+    CommentD[评论]:::ent
+    
+    User -->|1:N| Post
+    Post -->|1:N| Dynamic
+    Dynamic -->|1:N| ContainD
+    ContainD -->|1:N| CommentD
+
+    %% 书籍评论
+    Publish{发表}:::rel
+    CommentB[评论]:::ent
+    TargetC{针对}:::rel
+    
+    User -->|1:N| Publish
+    Publish -->|1:N| CommentB
+    CommentB -->|N:1| TargetC
+    TargetC -->|1:1| Book
+
+    %% ================= 底部功能 =================
+    Receive{接收}:::rel
+    Notice[通知]:::ent
+    Get{获得}:::rel
+    Achievement[成就]:::ent
+    
+    User -->|1:N| Receive
+    Receive -->|1:N| Notice
+    User -->|1:N| Get
+    Get -->|1:N| Achievement
+
+    %% 关注 (顶部)
+    Follow{关注}:::rel
+    User -->|M:N| Follow
+    Follow -->|M:N| User
+
+    %% ================= 强制对齐 (解决太密的问题) =================
+    %% 1. 拉开左右距离，给中间留空间
+    Create ~~~ Read ~~~ Collect ~~~ Publish
+    
+    %% 2. 实体层对齐
+    BookList ~~~ Review ~~~ Dynamic ~~~ CommentB
+    
+    %% 3. 连接书籍的关系对齐
+    IncludeL ~~~ TargetR ~~~ ContainD ~~~ TargetC
+    
+    %% 4. 底部对齐
+    Notice ~~~ Achievement

@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.2.5'
+    id 'io.spring.dependency-management' version '1.1.4'
+}
+
+group = 'com.bookmate'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    sourceCompatibility = '21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    runtimeOnly 'com.h2database:h2'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    
+    // OSS依赖
+    implementation 'com.aliyun.oss:aliyun-sdk-oss:3.15.1'
+    
+    // 智谱AI SDK
+    implementation 'ai.z.openapi:zai-sdk:0.3.3'
+
+    // Firebase Admin SDK for FCM push notifications
+    implementation 'com.google.firebase:firebase-admin:9.2.0'
+
+    // Redis caching (optional — app degrades gracefully if Redis is unavailable)
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Workaround for Gradle test worker issue on Windows: run tests directly
+tasks.register('runTests', JavaExec) {
+    group = 'verification'
+    description = 'Run JUnit tests directly (bypasses Gradle test worker issues on Windows)'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.junit.platform.console.ConsoleLauncher'
+    args '--select-package', 'com.bookmate.backend'
+    args '--details', 'tree'
+}
+
+dependencies {
+    testImplementation 'org.junit.platform:junit-platform-console-standalone:1.10.2'
+}

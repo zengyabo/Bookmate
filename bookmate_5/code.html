@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "inverse-primary": "#e7c090",
+                    "on-secondary-container": "#3e5980",
+                    "on-primary-fixed": "#2a1800",
+                    "on-primary": "#ffffff",
+                    "surface-container": "#f5ece6",
+                    "secondary": "#455f87",
+                    "primary": "#775932",
+                    "on-surface": "#1e1b18",
+                    "error": "#ba1a1a",
+                    "primary-container": "#ffd6a5",
+                    "secondary-container": "#b5d0fd",
+                    "on-secondary-fixed": "#001c3b",
+                    "on-tertiary-fixed-variant": "#8c1520",
+                    "on-primary-container": "#795b34",
+                    "secondary-fixed-dim": "#adc8f5",
+                    "error-container": "#ffdad6",
+                    "surface-dim": "#e0d9d3",
+                    "on-secondary-fixed-variant": "#2d486d",
+                    "tertiary-container": "#ffd2d0",
+                    "background": "#fff8f4",
+                    "surface-bright": "#fff8f4",
+                    "on-error": "#ffffff",
+                    "surface": "#fff8f4",
+                    "outline-variant": "#d2c4b7",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "secondary-fixed": "#d5e3ff",
+                    "outline": "#80756a",
+                    "on-primary-fixed-variant": "#5c421d",
+                    "surface-variant": "#e9e1db",
+                    "primary-fixed": "#ffddb6",
+                    "on-background": "#1e1b18",
+                    "inverse-on-surface": "#f8efe9",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-surface": "#34302c",
+                    "surface-tint": "#775932",
+                    "tertiary-fixed-dim": "#ffb3b0",
+                    "tertiary": "#ae2f34",
+                    "tertiary-fixed": "#ffdad8",
+                    "on-error-container": "#93000a",
+                    "surface-container-highest": "#e9e1db",
+                    "on-tertiary-fixed": "#410006",
+                    "primary-fixed-dim": "#e7c090",
+                    "on-surface-variant": "#4e453b",
+                    "surface-container-low": "#faf2ec",
+                    "surface-container-high": "#efe7e1",
+                    "on-tertiary-container": "#b13236"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "sm": "8px",
+                    "lg": "24px",
+                    "unit": "4px",
+                    "xl": "32px",
+                    "margin-mobile": "20px",
+                    "gutter": "16px",
+                    "xs": "4px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "notoSerif": ["Noto Serif SC", "serif"],
+                    "inter": ["Inter", "sans-serif"],
+                    "h3": ["Noto Serif SC"],
+                    "body-lg": ["Inter"],
+                    "label-md": ["Inter"],
+                    "caption": ["Inter"],
+                    "h2": ["Noto Serif SC"],
+                    "h1": ["Noto Serif SC"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "h3": ["20px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "caption": ["12px", {"lineHeight": "1.2", "fontWeight": "400"}],
+                    "h2": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                    "h1": ["32px", {"lineHeight": "1.2", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .font-serif { font-family: 'Noto Serif SC', serif; }
+        .font-sans { font-family: 'Inter', sans-serif; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-inter antialiased min-h-screen">
+<!-- TopAppBar Shell (Execution from JSON) -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-5 h-16 bg-[#FFFDF5CC] backdrop-blur-xl border-b border-[#E5E1D5] shadow-sm">
+<div class="flex items-center gap-4">
+<button class="hover:opacity-80 transition-opacity active:scale-95 duration-200">
+<span class="material-symbols-outlined text-primary" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-serif font-bold text-lg text-orange-600">我的收藏</h1>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-orange-500" data-icon="search">search</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img alt="User profile photo" data-alt="A professional close-up portrait of a young woman with a warm, friendly expression, set against a soft-focus library background. The lighting is bright and natural, reflecting a morning glow aesthetic. She has dark hair and is wearing a modern, scholarly outfit. The image has a clean, high-key light mode finish." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzh7str8u2a-FgNT8aJNuXZTV9JyLMw1YwvTzRuJqp98TOTj5M-gXXu4ODKUo7IKd9MgIV0TKOwl430bOHPbzVpAqJBs9h1k3WOF109_r91fG1cSh7vx9u7sAqWt_b_LrKbEGbjm8GLB5J2Frir-i2QHF3EocWYd4bWiQHTCw9P5Ebg7Mzqrxy15Sy7wCyootlX0jIoRiWQNj7WUnaUk-PYdLUjLQEEdBk1JU5IwG7N7xfOue5uqwaIvShpHxx41hHigvSEzEZgNY"/>
+</div>
+</div>
+</header>
+<main class="pt-20 pb-32 px-margin-mobile">
+<!-- Segmented Control / Tabs -->
+<div class="flex p-1 bg-surface-container-low rounded-xl mb-lg">
+<button class="flex-1 py-sm text-label-md font-label-md rounded-lg bg-surface-container-highest text-primary shadow-sm">
+                书籍
+            </button>
+<button class="flex-1 py-sm text-label-md font-label-md rounded-lg text-on-surface-variant hover:text-primary transition-colors">
+                动态
+            </button>
+</div>
+<!-- Books Grid (Main Content Section) -->
+<section class="grid grid-cols-2 gap-gutter">
+<!-- Book Card 1 -->
+<div class="flex flex-col gap-sm group">
+<div class="relative aspect-[3/4] rounded-xl overflow-hidden shadow-sm border border-outline-variant hover:shadow-md transition-shadow">
+<img alt="Book Cover" class="w-full h-full object-cover" data-alt="A high-quality studio photograph of a classic hardcover book with an elegant minimalist cover design. The book is placed on a light-colored wooden surface in a room filled with warm, golden morning sunlight. The color palette features cream, deep brown, and soft peach tones, creating a calm and intellectual atmosphere consistent with a premium literary application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5UV6irQbhA35eXuB5eqn4_3JBTbypnmsYp54p1KL94eCJuiiUeLzj_vIov2wjI3oOIlqXm_n79GSNNVlfRuDdqVzVvP4FOrxXOsx0ofnE4V0J7ZQlhSMM1qVYfLUvLKHIwB3RGOWa19AYyUHDmVoArsc1RLB4Qg-8ACyF-UqJkOlc3OaL-FRtI_j-ZmyUnVqKmzsYFo5J3gN_w3nOjpRFmgkH5wviw-NAE3M3D9wlvidCKi8u8K7_HLCPEnO4zl0cbwYKD4Ve42A"/>
+<div class="absolute top-2 right-2 p-1.5 bg-white/80 backdrop-blur-md rounded-full text-tertiary">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</div>
+</div>
+<div class="flex flex-col">
+<h3 class="font-h3 text-h3 text-on-surface line-clamp-1">百年孤独</h3>
+<p class="font-caption text-caption text-on-surface-variant">加西亚·马尔克斯</p>
+</div>
+</div>
+<!-- Book Card 2 -->
+<div class="flex flex-col gap-sm group">
+<div class="relative aspect-[3/4] rounded-xl overflow-hidden shadow-sm border border-outline-variant hover:shadow-md transition-shadow">
+<img alt="Book Cover" class="w-full h-full object-cover" data-alt="A visually appealing book cover featuring abstract scholarly patterns in shades of deep navy and ivory. The book rests on a textured linen cloth under soft, diffused morning lighting. The overall mood is serene and academic, with a clean minimalist aesthetic that emphasizes focus and depth. This professional shot aligns with the morning glow brand identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhYMkVRRvvJVM_uopJrTO841KcAhf-DlgurkcoZu9Gu0pfbDg7dbxP9EyvPMyKbx0O94rFVEB4eEJ9IhgLvS90CXnHEuk5TqsbYv50CA6oRYgs2uisAI5GPzUKz61zOILjxBIl_fpPnwauBY0gQzOZuTEVtM0cEG24gFzHDHB8wJJx2yquQTt_AeKFs3mqCRBLDJARwkdrOkyr8qSFfLRbIQwA2RqShgtpPvVXTQ6JxxSun0eyV-musi1GJjws2vd1tk6JRmExJE4"/>
+<div class="absolute top-2 right-2 p-1.5 bg-white/80 backdrop-blur-md rounded-full text-tertiary">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</div>
+</div>
+<div class="flex flex-col">
+<h3 class="font-h3 text-h3 text-on-surface line-clamp-1">理想国</h3>
+<p class="font-caption text-caption text-on-surface-variant">柏拉图</p>
+</div>
+</div>
+<!-- Book Card 3 -->
+<div class="flex flex-col gap-sm group">
+<div class="relative aspect-[3/4] rounded-xl overflow-hidden shadow-sm border border-outline-variant hover:shadow-md transition-shadow">
+<img alt="Book Cover" class="w-full h-full object-cover" data-alt="A modern book cover with elegant serif typography displayed on a warm, cream-colored background. The book is angled artistically in a minimalist setting with a single orchid petal nearby. The lighting is high-key and soft, creating an inviting, scholarly atmosphere. The design follows a hybrid aesthetic of minimalism and glassmorphism elements." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlUtFhzjbOG2iiNmMyvE_VgGODLxy7e6p9AY0hvPvu82TNhKBv2kp4X3rZgVKr2-jp5L2YIkaztlzw5NwiFduLwSmhUcRwzn1D0X7g0AVnb7JTxnjMOCzabrgP94Iy311mFjuP18niNKjcsUrsLLLRSxCQ8F613mgHf1WJ_O1eR00nRdPengKmEaHRf6bON2h4MClGFa9r92KaCtRBK1k1tN7ZaNoWFT4RghuR2Q6TsFq6-9NymUQ92s_a9UZrjr079iE9KQjVr1M"/>
+<div class="absolute top-2 right-2 p-1.5 bg-white/80 backdrop-blur-md rounded-full text-tertiary">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</div>
+</div>
+<div class="flex flex-col">
+<h3 class="font-h3 text-h3 text-on-surface line-clamp-1">沉思录</h3>
+<p class="font-caption text-caption text-on-surface-variant">马可·奥勒留</p>
+</div>
+</div>
+<!-- Book Card 4 -->
+<div class="flex flex-col gap-sm group">
+<div class="relative aspect-[3/4] rounded-xl overflow-hidden shadow-sm border border-outline-variant hover:shadow-md transition-shadow">
+<img alt="Book Cover" class="w-full h-full object-cover" data-alt="An artistic shot of a small book with a light-textured cover leaning against a stack of vintage papers. Warm morning light streams across the scene, casting long, soft shadows. The visual style is rooted in academic elegance, using a sophisticated color palette of beige, tan, and soft oranges to evoke a sense of calm and literary discovery." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsqnIQfGHaYuCp39AtS1dgPHet5AHLms4scW5X5UgPeGuGXUp11Z7wdR9WcuvSkGybQuwXClstGvwBepVst8q_Nx7rzyB75mbKBGrbt4qgO5Eu-P91Eux5e_UzUATk06-V5zT8eQ092bPx-lhKpZPnXm_UfJGmNj6ZuFIlb7YAUOzaw4T4DU0DtfP6S0K-99WW0YMoEZ7ziWZbinczv2yvnxdTBJ4RlTlMhQ2k2VPSqOWw2KGatrAChS-7onESJ76QJIT55u1E8Mw"/>
+<div class="absolute top-2 right-2 p-1.5 bg-white/80 backdrop-blur-md rounded-full text-tertiary">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</div>
+</div>
+<div class="flex flex-col">
+<h3 class="font-h3 text-h3 text-on-surface line-clamp-1">悉达多</h3>
+<p class="font-caption text-caption text-on-surface-variant">赫尔曼·黑塞</p>
+</div>
+</div>
+</section>
+<!-- AI Assistant Suggestion Chip (Themed) -->
+<div class="mt-xl p-md bg-surface-container-low border border-white/40 rounded-2xl flex items-center gap-md shadow-[0_4px_12px_rgba(174,47,52,0.1)]">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container shadow-inner">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div class="flex-1">
+<p class="font-body-md text-label-md text-primary font-bold">AI 阅读助理</p>
+<p class="font-caption text-caption text-on-surface-variant">基于您的收藏，为您推荐相似书籍...</p>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+</main>
+<!-- BottomNavBar Shell (Execution from JSON) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-3 bg-[#FFFDF5CC] backdrop-blur-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(42,48,60,0.1)] rounded-t-2xl">
+<button class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">首页</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="import_contacts">import_contacts</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">书架</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<div class="p-2 bg-primary-container rounded-full shadow-sm mb-1">
+<span class="material-symbols-outlined text-on-primary-container" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<span class="font-serif text-[10px] font-medium tracking-tight">AI Assistant</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">社区</span>
+</button>
+<!-- ACTIVE TAB: Profile -->
+<button class="flex flex-col items-center justify-center text-[#FF6B6B] scale-110 transition-transform">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">我的</span>
+</button>
+</nav>
+<!-- Floating Action Button (As per Style Guidance) -->
+<button class="fixed right-6 bottom-28 w-14 h-14 bg-gradient-to-br from-orange-400 to-tertiary rounded-full shadow-xl flex items-center justify-center text-white active:scale-90 transition-transform z-40">
+<span class="material-symbols-outlined text-[28px]" data-icon="add">add</span>
+</button>
+</body></html>

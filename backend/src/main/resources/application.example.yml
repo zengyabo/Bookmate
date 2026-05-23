@@ -1,0 +1,57 @@
+server:
+  port: 8080
+
+spring:
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/bookmate_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+    username: bookmate
+    password: 你的数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+jwt:
+  secret: 替换为你的JWT密钥（至少256位）
+  expiration: 86400000
+
+# FCM push notifications (optional — set service-account-file to enable)
+fcm:
+  service-account-file:
+
+# Sensitive word filter — set to true to block flagged content instead of masking
+sensitive-word:
+  block-mode: false
+
+# Redis缓存（可选 — 启动Redis后取消注释即可启用）
+# spring:
+#   data:
+#     redis:
+#       host: localhost
+#       port: 6379
+
+ai:
+  zhipu:
+    api-key: 你的智谱AI-API-Key
+
+# OSS配置
+oss:
+  endpoint: [REDACTED-OSS-ENDPOINT]
+  access-key-id: 你的阿里云AccessKey-ID
+  access-key-secret: 你的阿里云AccessKey-Secret
+  bucket-name: 你的OSS-Bucket名称

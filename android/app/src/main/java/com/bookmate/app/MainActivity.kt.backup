@@ -1,0 +1,586 @@
+﻿package com.bookmate.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bookmate.app.data.local.SessionStore
+import com.bookmate.app.data.model.AiChatUi
+import com.bookmate.app.data.model.AiMessage
+import com.bookmate.app.data.model.BookDetailUi
+import com.bookmate.app.data.model.CommunityPostUi
+import com.bookmate.app.data.repo.BookmateRepository
+import com.bookmate.app.ui.screens.*
+import com.bookmate.app.ui.theme.BookmateTheme
+import com.bookmate.app.ui.viewmodel.FeedViewModel
+import com.bookmate.app.ui.viewmodel.FeedViewModelFactory
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val context = androidx.compose.ui.platform.LocalContext.current val database = remember { AppDatabase.getDatabase(context) } val sessionManager = remember { AiSessionManager(database.aiDao()) } var currentSessionId by remember { mutableStateOf<Long?>(null) } val sessionMessages by sessionManager.getSessionMessages(currentSessionId ?: 0L).collectAsState(initial = emptyList())
+            val store = remember { SessionStore(context) }
+            var fontScale by remember { mutableStateOf(store.getFontScale()) }
+            var useEnglishFont by remember { mutableStateOf(store.isUsingEnglishFont()) }
+            BookmateTheme(fontScale = fontScale, useEnglishFont = useEnglishFont) {
+                Surface(Modifier.fillMaxSize(), color = Color(0xFFFFF8F4)) {
+                    AppRoot(
+                        onFontScaleChanged = {
+                            fontScale = it
+                            store.saveFontScale(it)
+                        },
+                        onFontLanguageChanged = { useEnglishFont = it; store.saveUseEnglishFont(it) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+enum class AuthRoute { LOGIN, FORGOT_PASSWORD, REGISTER }
+
+enum class Tab { HOME, SHELF, AI, COMMUNITY, DETAIL, PROFILE, MY_POSTS, MY_FAVORITES, MY_HISTORY, CREATE_POST, BOOK_LIST, SEARCH, POST_DETAIL, EDIT_PROFILE, BOOKMARKS_NOTES, AI_HISTORY, RECOMMEND_DETAIL, STATS_DETAIL, USER_PROFILE }
+
+@Composable
+private fun AppRoot(
+    onFontScaleChanged: (Float) -> Unit,
+    onFontLanguageChanged: (Boolean) -> Unit
+) {
+    var authRoute by remember { mutableStateOf(AuthRoute.LOGIN) }
+    var tab by remember { mutableStateOf(Tab.HOME) }
+    var reader by remember { mutableStateOf(false) }
+    var selectedBookId by remember { mutableStateOf<Long?>(null) }
+    var readingItem by remember { mutableStateOf<com.bookmate.app.data.model.BookshelfItemDto?>(null) }
+    var shelfListMode by remember { mutableStateOf(false) }
+
+    val context = androidx.compose.ui.platform.LocalContext.current val database = remember { AppDatabase.getDatabase(context) } val sessionManager = remember { AiSessionManager(database.aiDao()) } var currentSessionId by remember { mutableStateOf<Long?>(null) } val sessionMessages by sessionManager.getSessionMessages(currentSessionId ?: 0L).collectAsState(initial = emptyList())
+    val repository = remember { BookmateRepository() }
+    val sessionStore = remember { SessionStore(context) }
+    val scope = rememberCoroutineScope()
+
+    var token by remember { mutableStateOf(sessionStore.getToken()) }
+    var loginLoading by remember { mutableStateOf(false) }
+    var loginError by remember { mutableStateOf<String?>(null) }
+    val defaultAiMessages = remember {
+        listOf(
+            AiChatUi("user", "?????????????????"),
+            AiChatUi("assistant", "??????????????????????)
+        )
+    }
+    var aiMessages by remember { mutableStateOf(sessionStore.getAiMessages().ifEmpty { defaultAiMessages }) }
+    var aiLoading by remember { mutableStateOf(false) }
+    var addShelfLoading by remember { mutableStateOf(false) } var searchQuery by remember { mutableStateOf("") } var searchResults by remember { mutableStateOf<List<BookDto>>(emptyList()) } var searchLoading by remember { mutableStateOf(false) } var selectedPostId by remember { mutableStateOf<Long?>(null) } var recommendType by remember { mutableStateOf(0) } var statsType by remember { mutableStateOf("") } var selectedUserId by remember { mutableStateOf<Long?>(null) }
+    var showFontSizeDialog by remember { mutableStateOf(false) }
+    var showAppearanceDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val vm: FeedViewModel = viewModel(factory = FeedViewModelFactory(repository))
+    val state by vm.uiState.collectAsStateWithLifecycle()
+
+    val detail = remember(state.books, selectedBookId) {
+        val first = state.books.firstOrNull { it.id == selectedBookId } ?: state.books.firstOrNull()
+        BookDetailUi(
+            id = first?.id ?: -1L,
+            title = first?.title ?: "??????",
+            author = first?.author ?: "Julian V. Sterling",
+            coverUrl = first?.coverUrl ?: "https://picsum.photos/280/420?book",
+            ratingLabel = "${first?.rating ?: 4.8} ??",
+            readerLabel = "${first?.readerCount ?: 12000} ???,
+            pageLabel = "${first?.pageCount ?: 342} ??,
+            aiSummary = first?.description?.takeIf { it.isNotBlank() } ?: "???????????????????
+        )
+    }
+
+    if (token.isNullOrBlank()) {
+        when (authRoute) {
+            AuthRoute.LOGIN -> LoginScreen(
+                loading = loginLoading,
+                errorMessage = loginError,
+                onLogin = { phone, password ->
+                    scope.launch {
+                        loginLoading = true
+                        loginError = null
+                        val user = repository.login(phone, password)
+                        if (!user?.token.isNullOrBlank()) {
+                            sessionStore.saveToken(user!!.token!!)
+                            token = user.token
+                            authRoute = AuthRoute.LOGIN
+                        } else {
+                            loginError = "???????????????
+                        }
+                        loginLoading = false
+                    }
+                },
+                onForgotPassword = { authRoute = AuthRoute.FORGOT_PASSWORD },
+                onRegister = { authRoute = AuthRoute.REGISTER }
+            )
+            AuthRoute.FORGOT_PASSWORD -> ForgotPasswordScreen(
+                onBack = { authRoute = AuthRoute.LOGIN },
+                loading = loginLoading,
+                message = loginError,
+                onSubmit = { phone, newPassword ->
+                    scope.launch {
+                        loginLoading = true
+                        loginError = null
+                        val ok = repository.forgotPassword(phone, newPassword)
+                        loginError = if (ok) "???????????? else "??????????"
+                        loginLoading = false
+                    }
+                }
+            )
+            AuthRoute.REGISTER -> RegisterScreen(
+                onBack = { authRoute = AuthRoute.LOGIN },
+                loading = loginLoading,
+                message = loginError,
+                onSubmit = { username, phone, password ->
+                    scope.launch {
+                        loginLoading = true
+                        loginError = null
+                        val user = repository.register(username, phone, password)
+                        if (!user?.token.isNullOrBlank()) {
+                            sessionStore.saveToken(user!!.token!!)
+                            token = user.token
+                            authRoute = AuthRoute.LOGIN
+                        } else {
+                            loginError = "??????????"
+                        }
+                        loginLoading = false
+                    }
+                }
+            )
+        }
+        return
+    }
+
+    if (reader) {
+        ReaderScreen(
+            onBack = {
+                scope.launch {
+                    val item = readingItem
+                    if (item != null) {
+                        val nextProgress = (item.progress + 1).coerceAtMost(100)
+                        val nextPage = item.currentPage + 1
+                        repository.updateReadingProgress(item.bookId, nextProgress, nextPage)
+                        vm.refresh()
+                    }
+                    reader = false
+                }
+            },
+            title = readingItem?.title ?: "????,
+            progress = readingItem?.progress ?: 0,
+            currentPage = readingItem?.currentPage ?: 1, onProgressChange = { newProgress -> scope.launch { val item = readingItem; if (item != null) { val newPage = (newProgress * 3.42).toInt().coerceAtLeast(1); repository.updateReadingProgress(item.bookId, newProgress, newPage); readingItem = item.copy(progress = newProgress, currentPage = newPage) } } } )
+        return
+    }
+
+    val showMainScaffold = tab in setOf(
+        Tab.HOME, Tab.SHELF, Tab.AI, Tab.COMMUNITY, Tab.DETAIL, Tab.PROFILE
+    )
+
+    if (!showMainScaffold) {
+        when (tab) {
+            Tab.MY_POSTS -> MyPostsScreen(
+                onBack = { tab = Tab.PROFILE },
+                onEditPost = { id, content ->
+                    scope.launch { repository.updatePost(id, content) }
+                }
+            )
+            Tab.MY_FAVORITES -> FavoritesScreen(
+                onBack = { tab = Tab.PROFILE },
+                loadItems = { repository.getFavorites() },
+                onDelete = { id -> repository.deleteFavorite(id) },
+                onEdit = { id, title, note -> repository.updateFavorite(id, title, note.ifBlank { "??" }) != null }
+            )
+            Tab.MY_HISTORY -> ReadingHistoryScreen(
+                onBack = { tab = Tab.PROFILE },
+                loadItems = { repository.getHistory() },
+                onDelete = { id -> repository.deleteHistory(id) },
+                onEdit = { id, title, progress -> repository.updateHistory(id, title, progress.ifBlank { "????? }) != null }
+            )
+            Tab.CREATE_POST -> CreatePostScreen(
+                onBack = { tab = Tab.COMMUNITY },
+                onPublish = { content ->
+                    scope.launch {
+                        repository.createPost(content)
+                        vm.refresh()
+                        tab = Tab.COMMUNITY
+                    }
+                },
+                onUploadImage = { fileName, mimeType, base64Data, onResult ->
+                    scope.launch {
+                        val url = repository.uploadImage(fileName, mimeType, base64Data)
+                        onResult(url)
+                    }
+                }
+            )
+            Tab.BOOK_LIST -> BookListScreen(
+                books = state.books,
+                onBack = { tab = Tab.HOME },
+                onBookClick = {
+                    selectedBookId = it.id
+                    tab = Tab.DETAIL
+                }
+            )
+            else -> Unit
+        } Tab.SEARCH -> SearchScreen( onBack = { tab = Tab.HOME }, onSearch = { query -> scope.launch { searchLoading = true; searchQuery = query; val result = repository.searchBooks(query); searchResults = result?.content ?: emptyList(); searchLoading = false } Tab.POST_DETAIL -> { val post = state.posts.firstOrNull { it.id == selectedPostId }; if (post != null) { PostDetailScreen( postId = post.id, author = post.author, content = post.content, aiSummary = post.aiSummary, likes = post.likes, comments = post.comments, createdAt = post.createdAtLabel, onBack = { tab = Tab.COMMUNITY }, onLike = { scope.launch { repository.likePost(post.id); vm.refresh() } }, onComment = { comment -> scope.launch { repository.commentPost(post.id); vm.refresh(); snackbarHostState.showSnackbar("评论成功") } }, onBookmark = { scope.launch { repository.bookmarkPost(post.id); snackbarHostState.showSnackbar("已收藏") } }, onShare = { scope.launch { repository.sharePost(post.id); snackbarHostState.showSnackbar("分享成功") } } ) } } }, searchResults = searchResults, loading = searchLoading, onBookClick = { selectedBookId = it.id; tab = Tab.DETAIL } )
+        return
+    }
+
+    var aiFabExpanded by remember { mutableStateOf(true) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val fabOffsetX = remember { androidx.compose.animation.core.Animatable(sessionStore.getAiFabOffsetX()) }
+    val fabOffsetY = remember { androidx.compose.animation.core.Animatable(sessionStore.getAiFabOffsetY()) }
+
+    LaunchedEffect(tab) {
+        aiFabExpanded = true
+        kotlinx.coroutines.delay(3500)
+        aiFabExpanded = false
+    }
+
+    if (showAppearanceDialog) {
+        AlertDialog(
+            onDismissRequest = { showAppearanceDialog = false },
+            title = { Text("????") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("????")
+                        var useEnglish by remember { mutableStateOf(sessionStore.isUsingEnglishFont()) } Switch( checked = useEnglish,
+                            onCheckedChange = {
+                                useEnglish = it sessionStore.saveUseEnglishFont(it); onFontLanguageChanged(it)
+                            }
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAppearanceDialog = false
+                            showFontSizeDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("????")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAppearanceDialog = false }) { Text("??") }
+            }
+        )
+    }
+
+    if (showFontSizeDialog) {
+        AlertDialog(
+            onDismissRequest = { showFontSizeDialog = false },
+            title = { Text("????") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val current = sessionStore.getFontScale()
+                    listOf(
+                        "?? to 0.9f,
+                        "?? to 1.0f,
+                        "?? to 1.15f
+                    ).forEach { (label, value) ->
+                                OutlinedButton(
+                            onClick = {
+                                sessionStore.saveFontScale(value)
+                                onFontScaleChanged(value)
+                                showFontSizeDialog = false
+                                scope.launch { snackbarHostState.showSnackbar("??????$label") }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (kotlin.math.abs(current - value) < 0.01f) Color(0x22FF6B6B) else Color.Transparent
+                            )
+                        ) {
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFontSizeDialog = false }) { Text("??") }
+            }
+        )
+    }
+
+    Scaffold(
+        containerColor = Color(0xFFFFF8F4),
+        bottomBar = { BottomBar(tab) { tab = it } },
+        floatingActionButton = {
+            val scopeFab = rememberCoroutineScope()
+            val fabScale by animateFloatAsState(targetValue = if (aiFabExpanded) 1f else 0.9f, animationSpec = tween(280), label = "fabScale")
+            val fabAlpha by animateFloatAsState(targetValue = if (aiFabExpanded) 1f else 0.95f, animationSpec = tween(280), label = "fabAlpha")
+            ExtendedFloatingActionButton(
+                modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = fabScale
+                        scaleY = fabScale
+                        alpha = fabAlpha
+                    }
+                    .offset { IntOffset(fabOffsetX.value.roundToInt(), fabOffsetY.value.roundToInt()) }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                scopeFab.launch {
+                                    val edge = with(density) { 88.dp.toPx() }
+                                    val targetX = if (fabOffsetX.value >= 0f) edge else -edge
+                                    val targetY = fabOffsetY.value.coerceIn(with(density) { (-280).dp.toPx() }, with(density) { 88.dp.toPx() })
+                                    fabOffsetX.animateTo(targetX, animationSpec = tween(durationMillis = 320))
+                                    fabOffsetY.animateTo(targetY, animationSpec = tween(durationMillis = 320))
+                                    sessionStore.saveAiFabOffset(fabOffsetX.value, fabOffsetY.value)
+                                }
+                            }
+                        ) { change, dragAmount ->
+                            change.consume()
+                            scopeFab.launch {
+                                val xBound = with(density) { 0.33f * 360.dp.toPx() }
+                                fabOffsetX.snapTo((fabOffsetX.value + dragAmount.x).coerceIn(-xBound, xBound))
+                                fabOffsetY.snapTo((fabOffsetY.value + dragAmount.y).coerceIn(with(density) { (-300).dp.toPx() }, with(density) { 100.dp.toPx() }))
+                            }
+                        }
+                    },
+                onClick = {
+                    aiFabExpanded = true
+                    tab = Tab.AI
+                },
+                containerColor = Color(0xFFFF6B6B),
+                contentColor = Color.White,
+                icon = { Icon(Icons.Outlined.SmartToy, null, tint = Color.White) },
+                text = { if (aiFabExpanded) Text("AI ??") }
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { p ->
+        Box(Modifier.padding(p)) {
+            when (tab) {
+                Tab.HOME -> HomeScreen(
+                    books = state.books,
+                    onBookClick = {
+                        selectedBookId = it.id
+                        tab = Tab.DETAIL
+                    },
+                    onViewAll = {
+                        tab = Tab.BOOK_LIST
+                    }, onSearchClick = { tab = Tab.SEARCH }, onRecommendClick = { idx -> scope.launch { val msg = when(idx) { 0 -> "AI 推荐功能开发中"; 1 -> "阅读 DNA 报告功能开发中"; else -> "热门话题功能开发中" }, onFavoriteClick = { book -> scope.launch { snackbarHostState.showSnackbar("已收藏《${book.title}》") } }; snackbarHostState.showSnackbar(msg) } }
+                )
+
+                Tab.SHELF -> ShelfScreen(
+                    shelf = state.shelf,
+                    listMode = shelfListMode,
+                    onToggleMode = { shelfListMode = !shelfListMode },
+                    onStartReader = { item ->
+                        readingItem = item ?: state.shelf.firstOrNull()
+                        reader = true
+                    },
+                    onBookClick = {
+                        selectedBookId = it.bookId
+                        tab = Tab.DETAIL
+                    }
+                )
+
+                Tab.AI -> AiScreen(
+                    messages = aiMessages,
+                    loading = aiLoading,
+                    onSend = { msg ->
+                        if (!aiLoading) {
+                            scope.launch {
+                                aiMessages = aiMessages + AiChatUi("user", msg)
+                                aiLoading = true
+                                aiMessages = aiMessages + AiChatUi("assistant", "")
+                                val history = aiMessages.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
+                                val streamResult = withContext(Dispatchers.IO) {
+                                    repository.chatStream(msg, history) { delta ->
+                                        scope.launch {
+                                            val idx = aiMessages.lastIndex
+                                            if (idx >= 0 && aiMessages[idx].role == "assistant") {
+                                                val updated = aiMessages.toMutableList()
+                                                updated[idx] = updated[idx].copy(text = updated[idx].text + delta)
+                                                aiMessages = updated
+                                            }
+                                        }
+                                    }
+                                }
+                                if (streamResult.isNullOrBlank(, onShowHistory = { tab = Tab.AI_HISTORY } )) {
+                                    val idx = aiMessages.lastIndex
+                                    if (idx >= 0 && aiMessages[idx].role == "assistant") {
+                                        val updated = aiMessages.toMutableList()
+                                        updated[idx] = updated[idx].copy(text = "??????????????????)
+                                        aiMessages = updated
+                                    }
+                                }
+                                sessionStore.saveAiMessages(aiMessages)
+                                aiLoading = false
+                            }
+                        }
+                    },
+                    onQuickAction = { prompt ->
+                        if (!aiLoading) {
+                            scope.launch {
+                                aiMessages = aiMessages + AiChatUi("user", prompt)
+                                aiLoading = true
+                                aiMessages = aiMessages + AiChatUi("assistant", "")
+                                val history = aiMessages.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
+                                val streamResult = withContext(Dispatchers.IO) {
+                                    repository.chatStream(prompt, history) { delta ->
+                                        scope.launch {
+                                            val idx = aiMessages.lastIndex
+                                            if (idx >= 0 && aiMessages[idx].role == "assistant") {
+                                                val updated = aiMessages.toMutableList()
+                                                updated[idx] = updated[idx].copy(text = updated[idx].text + delta)
+                                                aiMessages = updated
+                                            }
+                                        }
+                                    }
+                                }
+                                if (streamResult.isNullOrBlank()) {
+                                    val idx = aiMessages.lastIndex
+                                    if (idx >= 0 && aiMessages[idx].role == "assistant") {
+                                        val updated = aiMessages.toMutableList()
+                                        updated[idx] = updated[idx].copy(text = "??????????????????)
+                                        aiMessages = updated
+                                    }
+                                }
+                                sessionStore.saveAiMessages(aiMessages)
+                                aiLoading = false
+                            }
+                        }
+                    }
+                )
+
+                Tab.COMMUNITY -> CommunityScreen(
+                    posts = if (state.posts.isEmpty()) {
+                        listOf(
+                            CommunityPostUi(1, "Elena Vance", "??????????????????????????????, "?????????????????, 124, 12, "2 ????)
+                        )
+                    } else state.posts,
+                    loading = state.postsLoading,
+                    errorMessage = state.postsError,
+                    onRefresh = { vm.refresh() },
+                    onCreatePost = { tab = Tab.CREATE_POST }, onLikePost = { postId -> scope.launch { val result = repository.likePost(postId); vm.refresh(); snackbarHostState.showSnackbar(if (result != null) "已点赞" else "点赞失败") } }, onCommentPost = { postId -> scope.launch { val result = repository.commentPost(postId); vm.refresh(); snackbarHostState.showSnackbar(if (result != null) "评论成功" else "评论失败") } }, onBookmarkPost = { postId -> scope.launch { val ok = repository.bookmarkPost(postId); snackbarHostState.showSnackbar(if (ok) "已收藏" else "收藏失败") } }, onSharePost = { postId -> scope.launch { val ok = repository.sharePost(postId); snackbarHostState.showSnackbar(if (ok) "分享成功" else "分享失败") } } ), onPostClick = { postId -> selectedPostId = postId; tab = Tab.POST_DETAIL } )
+
+                Tab.DETAIL -> DetailScreen(
+                    detail = detail,
+                    onBack = { tab = Tab.HOME },
+                    onStartReader = { reader = true },
+                    onAddToShelf = {
+                        if (!addShelfLoading) {
+                            scope.launch {
+                                addShelfLoading = true
+                                val ok = detail.id > 0 && state.books.firstOrNull { it.id == detail.id }?.let { repository.addToBookshelf(it) } == true
+                                if (ok) vm.refresh()
+                                snackbarHostState.showSnackbar(if (ok) "?????? else "??????")
+                                addShelfLoading = false
+                            }
+                        }
+                    },
+                    onOpenAi = { tab = Tab.AI },
+                    onShare = {
+                        scope.launch { snackbarHostState.showSnackbar("????????) }
+                    },
+                    addShelfLoading = addShelfLoading
+                )
+
+                Tab.PROFILE -> ProfileScreen(
+                    onLogout = {
+                        sessionStore.clear()
+                        token = null
+                        aiMessages = defaultAiMessages
+                        tab = Tab.HOME
+                    },
+                    onMyPosts = { tab = Tab.MY_POSTS },
+                    onMyFavorites = { tab = Tab.MY_FAVORITES },
+                    onMyHistory = { tab = Tab.MY_HISTORY },
+                    onChangeFontSize = {
+                        showAppearanceDialog = true
+                    },
+                    onClearCache = {
+                        scope.launch {
+                            sessionStore.saveAiMessages(emptyList())
+                            aiMessages = defaultAiMessages
+                            snackbarHostState.showSnackbar("??????)
+                        }, onEditProfile = { tab = Tab.EDIT_PROFILE }, onStatClick = { label -> scope.launch { snackbarHostState.showSnackbar("${label}详情功能开发中") } }
+                    }
+                )
+
+                else -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
+    NavigationBar(containerColor = Color(0xCCFFFDF5)) {
+        NavigationBarItem(tab == Tab.HOME, { onTab(Tab.HOME) }, icon = { Icon(Icons.Outlined.Home, null) }, label = { Text("??") })
+        NavigationBarItem(tab == Tab.SHELF, { onTab(Tab.SHELF) }, icon = { Icon(Icons.Outlined.AutoStories, null) }, label = { Text("??") })
+        NavigationBarItem(tab == Tab.AI, { onTab(Tab.AI) }, icon = { Icon(Icons.Outlined.SmartToy, null) }, label = { Text("AI") })
+        NavigationBarItem(tab == Tab.COMMUNITY, { onTab(Tab.COMMUNITY) }, icon = { Icon(Icons.Outlined.Groups, null) }, label = { Text("??") })
+        NavigationBarItem(tab == Tab.PROFILE, { onTab(Tab.PROFILE) }, icon = { Icon(Icons.Outlined.Person, null) }, label = { Text("??") })
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

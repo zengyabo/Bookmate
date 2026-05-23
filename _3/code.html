@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bookmate - Bookshelf &amp; Reader</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-fixed-variant": "#8c1520",
+                        "on-primary": "#ffffff",
+                        "on-surface": "#1e1b18",
+                        "on-secondary-fixed": "#001c3b",
+                        "secondary-fixed-dim": "#adc8f5",
+                        "on-secondary-container": "#3e5980",
+                        "on-secondary": "#ffffff",
+                        "surface-dim": "#e0d9d3",
+                        "error": "#ba1a1a",
+                        "surface": "#fff8f4",
+                        "error-container": "#ffdad6",
+                        "secondary-container": "#b5d0fd",
+                        "on-tertiary-container": "#b13236",
+                        "on-surface-variant": "#4e453b",
+                        "surface-variant": "#e9e1db",
+                        "surface-container": "#f5ece6",
+                        "outline-variant": "#d2c4b7",
+                        "surface-container-low": "#faf2ec",
+                        "on-primary-container": "#795b34",
+                        "surface-container-highest": "#e9e1db",
+                        "on-error-container": "#93000a",
+                        "primary": "#775932",
+                        "background": "#fff8f4",
+                        "surface-bright": "#fff8f4",
+                        "inverse-surface": "#34302c",
+                        "on-tertiary-fixed": "#410006",
+                        "primary-fixed-dim": "#e7c090",
+                        "tertiary-container": "#ffd2d0",
+                        "outline": "#80756a",
+                        "secondary-fixed": "#d5e3ff",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed-variant": "#5c421d",
+                        "on-secondary-fixed-variant": "#2d486d",
+                        "inverse-on-surface": "#f8efe9",
+                        "on-background": "#1e1b18",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary-fixed": "#ffdad8",
+                        "inverse-primary": "#e7c090",
+                        "tertiary-fixed-dim": "#ffb3b0",
+                        "primary-container": "#ffd6a5",
+                        "surface-tint": "#775932",
+                        "on-primary-fixed": "#2a1800",
+                        "tertiary": "#ae2f34",
+                        "surface-container-high": "#efe7e1",
+                        "on-error": "#ffffff",
+                        "secondary": "#455f87",
+                        "primary-fixed": "#ffddb6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "xl": "32px",
+                        "margin-mobile": "20px",
+                        "lg": "24px",
+                        "sm": "8px",
+                        "unit": "4px",
+                        "gutter": "16px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "label-md": ["Inter"],
+                        "h1": ["Noto Serif"],
+                        "body-lg": ["Inter"],
+                        "h3": ["Noto Serif"],
+                        "h2": ["Noto Serif"],
+                        "caption": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "h1": ["32px", {"lineHeight": "1.2", "fontWeight": "700"}],
+                        "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "h3": ["20px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                        "h2": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                        "caption": ["12px", {"lineHeight": "1.2", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .glass {
+            background: #FFFDF5CC;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .page-curl {
+            box-shadow: -10px 0 15px -5px rgba(0,0,0,0.1);
+            border-left: 1px solid rgba(255,255,255,0.8);
+        }
+        .ai-pulse {
+            box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(255, 107, 107, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen">
+<!-- Top App Bar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-5 h-16 bg-[#FFFDF5CC] dark:bg-slate-900/80 backdrop-blur-md shadow-sm border-b border-[#E5E1D5] dark:border-slate-800">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-900 dark:text-slate-100" data-icon="menu_book">menu_book</span>
+<h1 class="text-2xl font-serif italic font-bold text-slate-900 dark:text-slate-100">Bookmate</h1>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-label-md text-caption text-on-surface-variant bg-surface-container px-3 py-1 rounded-full border border-outline-variant">阅读时长: 12min</span>
+<span class="material-symbols-outlined text-[#FF6B6B]" data-icon="search">search</span>
+</div>
+</header>
+<main class="pt-20 pb-24 px-margin-mobile max-w-4xl mx-auto">
+<!-- Tab Selector / Section Header -->
+<div class="flex justify-between items-center mb-lg">
+<h2 class="font-h2 text-h2">我的书架</h2>
+<div class="flex bg-surface-container rounded-lg p-1">
+<button class="p-2 rounded-md bg-white shadow-sm text-[#FF6B6B]">
+<span class="material-symbols-outlined block" data-icon="grid_view">grid_view</span>
+</button>
+<button class="p-2 rounded-md text-on-surface-variant opacity-60">
+<span class="material-symbols-outlined block" data-icon="format_list_bulleted">format_list_bulleted</span>
+</button>
+</div>
+</div>
+<!-- Bookshelf Content: Bento-ish Grid -->
+<div class="grid grid-cols-2 md:grid-cols-3 gap-lg">
+<!-- Book Card 1 -->
+<div class="group relative bg-white border border-[#E5E1D5] rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
+<div class="aspect-[2/3] w-full bg-surface-container-high relative overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Close-up shot of a classic hardcover book titled 'The Great Gatsby' resting on a rustic wooden desk. The scene is bathed in warm, early morning sunlight streaming through a nearby window, casting soft shadows. The lighting is bright and airy, reflecting a morning glow aesthetic with a palette of creamy whites, warm wood tones, and soft peach highlights. The atmosphere is peaceful and scholarly." src="https://lh3.googleusercontent.com/aida-public/AB6AXuANNnVF8g2TsEUsnhJkWuEyz9APVGurKxszHuyMxeTs425pt2ytaiv6T2F1H9tjGCMojsbmiNneOqbzR-r8Iw5uMVhI4wFDrEl58nLIVDhds43Ask6SF_V5K-Q4Gof9VM5Of2FxKkCboxOR6Ba-iSonIZ9GAfOnRalAxkKqHlcJXfmByRrh6VBbZcgZ3_ZLArbHRHcMU1zXKtzV-kadgiB_QrevSlNLnrSAMHqytjLwsl8sgWSWmIADfeBDCgds0bBNNhe3dFhDl7M"/>
+<div class="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="bg-white/90 p-3 rounded-full text-error"><span class="material-symbols-outlined" data-icon="delete">delete</span></button>
+<button class="bg-white/90 p-3 rounded-full text-primary"><span class="material-symbols-outlined" data-icon="done_all">done_all</span></button>
+</div>
+</div>
+<div class="p-4">
+<h3 class="font-h3 text-caption truncate mb-1">了不起的盖茨比</h3>
+<div class="flex items-center gap-2 mb-2">
+<div class="flex-1 h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-[#FF6B6B] w-[65%]"></div>
+</div>
+<span class="text-[10px] font-bold text-on-surface-variant">65%</span>
+</div>
+</div>
+</div>
+<!-- Book Card 2 -->
+<div class="group relative bg-white border border-[#E5E1D5] rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
+<div class="aspect-[2/3] w-full bg-surface-container-high relative overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A minimalist book cover design featuring a simple, elegant geometric pattern of overlapping circles in soft coral and cream. The book sits on a pristine white marble surface with a delicate sprig of dried lavender beside it. The lighting is high-key and diffused, creating a serene, academic ambiance. The color palette consists of soft pastels, white, and subtle gold accents, evoking a modern glassmorphic and clean aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBH76nGoYMVYsdbYAWLsHfQwt_8UtqoI-tW3P6eUqmIxK2oraOk-vuf0JNnEEWi6MbV8hXpEKyAw4dgtRksFRHoHs4IHoL2EJRbY4kZi_kh-b5T42K-vX7ov_QOKu5dZhwnmUj6krRiU5uhYtIX_oSoW5ijVQECrwP5Z3HM5u3l_7aDKTJy2a-Sf_HJ8HYdybZJ9jrWUMcjfojchE1MYQ6UxnW_lntfWahCluvE4_i27eNNAsKYiU-XcyEjFLxA9F4c1CcPvYCnEmY"/>
+<div class="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="bg-white/90 p-3 rounded-full text-error"><span class="material-symbols-outlined" data-icon="delete">delete</span></button>
+<button class="bg-white/90 p-3 rounded-full text-primary"><span class="material-symbols-outlined" data-icon="done_all">done_all</span></button>
+</div>
+</div>
+<div class="p-4">
+<h3 class="font-h3 text-caption truncate mb-1">孙子兵法</h3>
+<div class="flex items-center gap-2 mb-2">
+<div class="flex-1 h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-[#FF6B6B] w-[12%]"></div>
+</div>
+<span class="text-[10px] font-bold text-on-surface-variant">12%</span>
+</div>
+</div>
+</div>
+<!-- Empty State Concept (Hidden by default but structured) -->
+<div class="hidden flex-col items-center justify-center py-20 col-span-full">
+<div class="w-32 h-32 mb-lg opacity-20">
+<span class="material-symbols-outlined text-[128px]" data-icon="auto_stories">auto_stories</span>
+</div>
+<h3 class="font-h2 text-h2 mb-xs text-on-surface-variant">暂无书籍</h3>
+<p class="text-caption text-on-surface-variant/60 mb-lg">你的避风港正在等待第一个故事。</p>
+<button class="bg-[#FF6B6B] text-white px-lg py-3 rounded-full font-label-md shadow-md hover:scale-105 transition-transform">去发现</button>
+</div>
+</div>
+<!-- Reader Section / Content Overlay Simulation -->
+<section class="mt-xl relative">
+<div class="flex items-center justify-between mb-md">
+<span class="text-caption font-bold text-[#FF6B6B] tracking-widest uppercase">正在阅读</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="more_horiz">more_horiz</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-lg border border-[#E5E1D5] shadow-lg relative overflow-hidden">
+<!-- Page Turn Visual -->
+<div class="absolute top-0 right-0 w-8 h-full bg-gradient-to-l from-black/5 to-transparent z-10"></div>
+<div class="absolute top-0 right-0 w-4 h-full page-curl z-20"></div>
+<div class="flex justify-between items-start mb-lg border-b border-surface-variant pb-md">
+<span class="font-serif italic text-on-surface-variant">第四章：涨潮</span>
+<span class="text-[10px] font-mono text-on-surface-variant/40">第 142 页</span>
+</div>
+<div class="font-serif text-body-lg leading-relaxed text-on-surface space-y-4"><p>那是不平凡的一天。薄雾笼罩在山谷边缘，如同一层半透明的面纱，模糊了天与地的界线。他沿着山脊行走，清凉的空气充盈肺部，带来了多年未曾有过的清朗感。</p><p>每一步都显得深思熟虑。在清晨的宁静中，平日里充斥脑海的杂念开始消散，取而代之的是碎石发出的规律碎裂声和远方苍鹰的啼鸣。这正是他一直在寻找的专注状态。</p></div>
+<!-- Toast Simulation -->
+<div class="mt-lg flex justify-center">
+<div class="bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full text-caption flex items-center gap-2 animate-bounce"><span class="material-symbols-outlined text-[14px]" data-icon="history">history</span>已回到第 142 页</div>
+</div>
+</div>
+<!-- AI Assistant Orb -->
+<button class="fixed bottom-24 right-6 w-14 h-14 bg-[#FF6B6B] rounded-full flex items-center justify-center text-white shadow-2xl ai-pulse z-40">
+<span class="material-symbols-outlined text-[28px]" data-icon="smart_toy">smart_toy</span>
+</button>
+</section>
+<!-- Pull-up Menu Area -->
+<div class="mt-xl p-lg bg-surface-container rounded-2xl border border-outline-variant/30 pb-24">
+<div class="flex items-center gap-2 mb-lg">
+<div class="w-8 h-1 bg-on-surface-variant/20 rounded-full mx-auto"></div>
+</div>
+<div class="grid grid-cols-1 gap-sm">
+<button class="flex items-center gap-lg p-4 bg-white rounded-xl border border-[#E5E1D5] hover:border-[#FF6B6B] transition-colors group">
+<span class="material-symbols-outlined text-primary" data-icon="edit_note">edit_note</span>
+<span class="font-label-md flex-1 text-left">记录想法</span>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="flex items-center gap-lg p-4 bg-white rounded-xl border border-[#E5E1D5] hover:border-[#FF6B6B] transition-colors group">
+<span class="material-symbols-outlined text-secondary" data-icon="diversity_3">diversity_3</span>
+<span class="font-label-md flex-1 text-left">查看社区高光</span>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="flex items-center gap-lg p-4 bg-white rounded-xl border border-[#E5E1D5] hover:border-[#FF6B6B] transition-colors group">
+<span class="material-symbols-outlined text-[#FF6B6B]" data-icon="psychology">psychology</span>
+<span class="font-label-md flex-1 text-left">向 AI 提问本页内容</span>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Shell & Reader Controls -->
+<div class="fixed bottom-0 left-0 w-full z-50">
+<!-- Reader Micro-Controls (Floating above nav) -->
+<div class="px-5 mb-2">
+<div class="glass mx-auto max-w-lg rounded-2xl h-14 flex items-center justify-between px-6 border border-white/40 shadow-lg">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-[#FF6B6B]" data-icon="dark_mode">dark_mode</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-[#FF6B6B]" data-icon="format_size">format_size</span>
+</div>
+<div class="flex-1 px-8 flex items-center gap-3">
+<span class="text-[10px] text-on-surface-variant/60">0%</span>
+<input class="flex-1 accent-[#FF6B6B] h-1 bg-surface-variant rounded-full cursor-pointer appearance-none" type="range"/>
+<span class="text-[10px] text-on-surface-variant/60">100%</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-[#FF6B6B]" data-icon="list">list</span>
+</div>
+</div>
+<!-- Shared Component: BottomNavBar -->
+<nav class="bg-[#FFFDF5CC] dark:bg-slate-900/80 backdrop-blur-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(26,32,44,0.05)] rounded-t-2xl flex justify-around items-center h-20 pb-safe px-4">
+<div class="flex flex-col items-center justify-center text-slate-900/60 dark:text-slate-400 opacity-60 hover:opacity-100 active:scale-95 transition-all">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-[11px] font-medium font-serif tracking-tight">首页</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#FF6B6B] scale-110 transition-transform duration-200">
+<span class="material-symbols-outlined" data-icon="auto_stories" data-weight="fill" style="font-variation-settings: 'FILL' 1;">auto_stories</span>
+<span class="text-[11px] font-medium font-serif tracking-tight">书架</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-900/60 dark:text-slate-400 opacity-60 hover:opacity-100 active:scale-95 transition-all">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+<span class="text-[11px] font-medium font-serif tracking-tight">AI 助手</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-900/60 dark:text-slate-400 opacity-60 hover:opacity-100 active:scale-95 transition-all">
+<span class="material-symbols-outlined" data-icon="groups">groups</span>
+<span class="text-[11px] font-medium font-serif tracking-tight">社区</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-900/60 dark:text-slate-400 opacity-60 hover:opacity-100 active:scale-95 transition-all">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-[11px] font-medium font-serif tracking-tight">个人中心</span>
+</div>
+</nav>
+</div>
+</body></html>

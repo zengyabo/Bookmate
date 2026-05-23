@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bookmate - 连系每一段阅读时光</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fff8f4;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .font-serif {
+            font-family: 'Noto Serif SC', serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .sunrise-gradient {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFB3B0 100%);
+        }
+        .glass-panel {
+            background: rgba(255, 253, 245, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .splash-overlay {
+            background: radial-gradient(circle at center, rgba(255, 253, 245, 0.4) 0%, #fff8f4 100%);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary-fixed-variant": "#8c1520",
+                      "on-primary": "#ffffff",
+                      "on-surface": "#1e1b18",
+                      "on-secondary-fixed": "#001c3b",
+                      "secondary-fixed-dim": "#adc8f5",
+                      "on-secondary-container": "#3e5980",
+                      "on-secondary": "#ffffff",
+                      "surface-dim": "#e0d9d3",
+                      "error": "#ba1a1a",
+                      "surface": "#fff8f4",
+                      "error-container": "#ffdad6",
+                      "secondary-container": "#b5d0fd",
+                      "on-tertiary-container": "#b13236",
+                      "on-surface-variant": "#4e453b",
+                      "surface-variant": "#e9e1db",
+                      "surface-container": "#f5ece6",
+                      "outline-variant": "#d2c4b7",
+                      "surface-container-low": "#faf2ec",
+                      "on-primary-container": "#795b34",
+                      "surface-container-highest": "#e9e1db",
+                      "on-error-container": "#93000a",
+                      "primary": "#775932",
+                      "background": "#fff8f4",
+                      "surface-bright": "#fff8f4",
+                      "inverse-surface": "#34302c",
+                      "on-tertiary-fixed": "#410006",
+                      "primary-fixed-dim": "#e7c090",
+                      "tertiary-container": "#ffd2d0",
+                      "outline": "#80756a",
+                      "secondary-fixed": "#d5e3ff",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed-variant": "#5c421d",
+                      "on-secondary-fixed-variant": "#2d486d",
+                      "inverse-on-surface": "#f8efe9",
+                      "on-background": "#1e1b18",
+                      "surface-container-lowest": "#ffffff",
+                      "tertiary-fixed": "#ffdad8",
+                      "inverse-primary": "#e7c090",
+                      "tertiary-fixed-dim": "#ffb3b0",
+                      "primary-container": "#ffd6a5",
+                      "surface-tint": "#775932",
+                      "on-primary-fixed": "#2a1800",
+                      "tertiary": "#ae2f34",
+                      "surface-container-high": "#efe7e1",
+                      "on-error": "#ffffff",
+                      "secondary": "#455f87",
+                      "primary-fixed": "#ffddb6"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xs": "4px",
+                      "xl": "32px",
+                      "margin-mobile": "20px",
+                      "lg": "24px",
+                      "sm": "8px",
+                      "unit": "4px",
+                      "gutter": "16px",
+                      "md": "16px"
+              },
+              "fontFamily": {
+                      "body-md": ["Inter"],
+                      "label-md": ["Inter"],
+                      "h1": ["Noto Serif SC"],
+                      "body-lg": ["Inter"],
+                      "h3": ["Noto Serif SC"],
+                      "h2": ["Noto Serif SC"],
+                      "caption": ["Inter"]
+              },
+              "fontSize": {
+                      "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                      "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                      "h1": ["32px", {"lineHeight": "1.2", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "h3": ["20px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                      "h2": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                      "caption": ["12px", {"lineHeight": "1.2", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+      </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface selection:bg-primary-container selection:text-on-primary-container">
+<!-- Main Container -->
+<div class="relative w-full h-screen overflow-hidden flex items-center justify-center">
+<!-- Abstract Illustration Background -->
+<div class="absolute inset-0 z-0">
+<img alt="Abstract open book art" class="w-full h-full object-cover opacity-20 filter blur-[2px]" data-alt="A ethereal and abstract digital illustration of a wide open book, with pages that seamlessly morph into flowing silk ribbons. The scene is bathed in a warm, morning glow lighting style, featuring a soft color palette of cream, peach, and coral orange. Thin, golden line art highlights the edges of the book. The atmosphere is academic yet serene, perfectly capturing the quiet luxury of a morning study session. High-end minimalist visual style with a dreamy, glassmorphic quality." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpEnMj7sf0I0hwSw7DT3zfpuQ1E2Ug8LDyddcI7gYu8Ved0I2_N03r8Ap7bxPyzDNC9cYD79Ok6JThdh2OXTHoORQQeBrchEBFe1wJo7KCtGo_iIQ5WowXp0zea0A8Y0zxz163dOsqugNKLGP2TivNUr3XeK9RSv9JBZfDhybs0qkbucbWr3qkg1vjrLSo9KeVafJSZVbUDKI7S8psGTvhsq5ik-o2cQPGv2CS6hs2LOAjHZYV351-ttv99nNkSSK5z0RMktliV-A"/>
+<div class="absolute inset-0 splash-overlay"></div>
+</div>
+<!-- Content Canvas -->
+<main class="relative z-10 w-full max-w-md px-margin-mobile flex flex-col items-center">
+<!-- Splash State (Initially Visible) -->
+<div class="flex flex-col items-center text-center space-y-lg" id="splash-view">
+<div class="w-24 h-24 rounded-full bg-white flex items-center justify-center shadow-lg mb-4">
+<span class="material-symbols-outlined text-primary text-5xl" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+</div>
+<h1 class="font-h1 text-[48px] text-on-surface tracking-tight italic font-bold">Bookmate</h1>
+<p class="font-h3 text-primary opacity-80 tracking-widest">连系每一段阅读时光</p>
+<div class="pt-xl">
+<div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse inline-block mx-1"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse inline-block mx-1 [animation-delay:200ms]"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse inline-block mx-1 [animation-delay:400ms]"></div>
+</div>
+</div>
+<!-- Login View (Hidden until interaction) -->
+<!-- Note: UI is designed to look like a high-end Glassmorphic card -->
+<div class="hidden w-full space-y-lg" id="login-view">
+<div class="text-center mb-xl">
+<h2 class="font-h2 text-on-surface mb-2">欢迎回来</h2>
+<p class="font-body-md text-on-surface-variant">登录以继续您的阅读旅程</p>
+</div>
+<div class="glass-panel rounded-[32px] p-lg shadow-sm">
+<form class="space-y-md">
+<div class="space-y-xs">
+<label class="font-label-md text-on-surface-variant ml-2">账号</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">person</span>
+<input class="w-full bg-surface-container-low border-none rounded-2xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary/20 font-body-md transition-all" placeholder="手机号或邮箱" type="text"/>
+</div>
+</div>
+<div class="space-y-xs">
+<label class="font-label-md text-on-surface-variant ml-2">密码</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">lock</span>
+<input class="w-full bg-surface-container-low border-none rounded-2xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary/20 font-body-md transition-all" placeholder="请输入您的密码" type="password"/>
+</div>
+</div>
+<div class="flex justify-end pt-xs">
+<a class="font-label-md text-primary hover:underline" href="#">忘记密码？</a>
+</div>
+<button class="w-full sunrise-gradient text-white font-label-md py-4 rounded-2xl shadow-lg shadow-tertiary-fixed-dim hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2" type="submit">
+<span>登录</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button><div class="text-center mt-4">
+<p class="font-label-md text-on-surface-variant">
+        新用户？<a class="font-bold hover:underline transition-all" href="#" style="color: #FF6B6B;">立即注册</a>
+</p>
+</div>
+</form>
+</div>
+<div class="flex flex-col items-center space-y-md pt-lg">
+<div class="flex items-center gap-2 w-full">
+<div class="h-[1px] bg-outline-variant flex-1"></div>
+<span class="font-caption text-on-surface-variant">其他方式</span>
+<div class="h-[1px] bg-outline-variant flex-1"></div>
+</div>
+<div class="flex gap-lg">
+<button class="w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:bg-white transition-colors">
+<img alt="WeChat Login" class="w-6 h-6 grayscale opacity-60" data-alt="A minimalist vector icon of a social media communication platform, presented in a clean, high-contrast monochrome style on a light cream background. The design is modern, professional, and integrates perfectly with a high-end mobile app interface focused on literature and focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBB6SDLStCAt_o01nX1WbEZeqNRZM2Y4CwBBVbkFoimZBekQrNpiHgHc7THXUwzH9sj0p1CwxxxdBxJXKn33x3oOlBbE0SYsjWeNXn-dTXooW8nUEb39bMNHCrIYC9Gv8e70fMr2uyxRmDVFcwXlOUOy4RC2QOG0eSRGsd5B0LbYkdOyWtuaYH5JVsQ0Rra2H0KgKgLLp_nFL807nXCS3GzRVQR_bYF7BUbL174mAbINPK6H91aBTauNoSfhJW-5C6Ijy4VHHdipbU"/>
+</button>
+<button class="w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-outline">ios</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Interactive Layer Simulation (Purely using CSS interaction where possible or just layout structure) -->
+<!-- For the sake of this static output, we display the login screen as the primary state after the 'splash' aesthetic -->
+<style>
+        /* This ensures the user sees the transition effect if they were to load it */
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(1.1); visibility: hidden; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #splash-view {
+            animation: fadeOut 1s forwards 2.5s;
+        }
+
+        #login-view {
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.8s forwards 3s;
+            opacity: 0;
+        }
+    </style>
+<!-- Bottom Aesthetic Detail -->
+<footer class="fixed bottom-8 w-full text-center z-20">
+<p class="font-caption text-on-surface-variant opacity-30">Bookmate v2.4.0 • 为爱书人倾心打造</p>
+</footer>
+</body></html>

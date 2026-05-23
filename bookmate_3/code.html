@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-primary": "#e7c090",
+                        "on-secondary-container": "#3e5980",
+                        "on-primary-fixed": "#2a1800",
+                        "on-primary": "#ffffff",
+                        "surface-container": "#f5ece6",
+                        "secondary": "#455f87",
+                        "primary": "#775932",
+                        "on-surface": "#1e1b18",
+                        "error": "#ba1a1a",
+                        "primary-container": "#ffd6a5",
+                        "secondary-container": "#b5d0fd",
+                        "on-secondary-fixed": "#001c3b",
+                        "on-tertiary-fixed-variant": "#8c1520",
+                        "on-primary-container": "#795b34",
+                        "secondary-fixed-dim": "#adc8f5",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#e0d9d3",
+                        "on-secondary-fixed-variant": "#2d486d",
+                        "tertiary-container": "#ffd2d0",
+                        "background": "#fff8f4",
+                        "surface-bright": "#fff8f4",
+                        "on-error": "#ffffff",
+                        "surface": "#fff8f4",
+                        "outline-variant": "#d2c4b7",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#d5e3ff",
+                        "outline": "#80756a",
+                        "on-primary-fixed-variant": "#5c421d",
+                        "surface-variant": "#e9e1db",
+                        "primary-fixed": "#ffddb6",
+                        "on-background": "#1e1b18",
+                        "inverse-on-surface": "#f8efe9",
+                        "surface-with-glow": "rgba(255, 253, 245, 0.8)",
+                        "inverse-surface": "#34302c",
+                        "surface-tint": "#775932",
+                        "tertiary-fixed-dim": "#ffb3b0",
+                        "tertiary": "#ae2f34",
+                        "tertiary-fixed": "#ffdad8",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#e9e1db",
+                        "on-tertiary-fixed": "#410006",
+                        "primary-fixed-dim": "#e7c090",
+                        "on-surface-variant": "#4e453b",
+                        "surface-container-low": "#faf2ec",
+                        "surface-container-high": "#efe7e1",
+                        "on-tertiary-container": "#b13236"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "lg": "24px",
+                        "unit": "4px",
+                        "xl": "32px",
+                        "margin-mobile": "20px",
+                        "gutter": "16px",
+                        "xs": "4px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "notoSerif": ["Noto Serif SC", "serif"],
+                        "inter": ["Inter", "sans-serif"],
+                        "h3": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "caption": ["Inter"],
+                        "h2": ["Noto Serif SC"],
+                        "h1": ["Noto Serif SC"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "h3": ["20px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "caption": ["12px", {"lineHeight": "1.2", "fontWeight": "400"}],
+                        "h2": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                        "h1": ["32px", {"lineHeight": "1.2", "fontWeight": "700"}],
+                        "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .sunrise-gradient {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFD6A5 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(229, 225, 213, 0.5);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen font-inter pb-32">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-5 h-16 bg-[#FFFDF5CC] backdrop-blur-xl border-b border-[#E5E1D5] shadow-sm">
+<div class="flex items-center gap-3">
+<button class="text-on-surface-variant hover:opacity-80 transition-opacity active:scale-95 duration-200">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-notoSerif font-bold text-lg text-orange-600">我的发布</h1>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant">
+<img alt="Profile" class="w-full h-full object-cover" data-alt="A warm, professional portrait of a young person in a brightly lit room. The lighting is soft and golden, resembling a morning sunrise through a window. The style is clean and minimalist with a shallow depth of field, highlighting the person's friendly expression. The color palette is composed of soft creams, gentle oranges, and deep browns, maintaining an academic and sophisticated tone." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCyMaS2eBK-98026S5AnMGns4rMNJTR7fkk1A-BUHdUHR90rptRr6GhT8rHD9UsQK4Rq7_TQlWZOBJ8Xzh-yrlw1FD8ETRlgELrTIpSGugqXq-OuRR0xo3qcTdnpTFXWKO0ewVuqfEPId33-VzISR7NVnv05oX11beWPiWjazMU2Xh2eiVXo7SAhARym02pdIYzwsTtEwOUvqiWFRtmmcOIeOgSPqAjFLMMNF-58caPwYr99vzcJ7mDTHSWN5nJhfgh7AHMbTQ2-Qw"/>
+</div>
+</header>
+<!-- Main Content -->
+<main class="pt-20 px-margin-mobile">
+<!-- Post Statistics Section -->
+<div class="mb-lg flex gap-md">
+<div class="flex-1 p-md glass-card rounded-xl">
+<p class="text-caption text-on-surface-variant">总发布</p>
+<p class="font-h2 text-primary">24</p>
+</div>
+<div class="flex-1 p-md glass-card rounded-xl">
+<p class="text-caption text-on-surface-variant">收获赞</p>
+<p class="font-h2 text-primary">128</p>
+</div>
+</div>
+<!-- Posts List -->
+<div class="space-y-lg">
+<!-- Post Card 1: Review with Image -->
+<article class="glass-card rounded-2xl overflow-hidden shadow-sm">
+<div class="p-md">
+<div class="flex justify-between items-start mb-sm">
+<span class="text-caption text-outline font-medium">2023年10月12日</span>
+<div class="px-sm py-1 bg-secondary-container text-on-secondary-container rounded-full text-caption font-medium">
+                            # 文学经典
+                        </div>
+</div>
+<p class="font-notoSerif text-body-md text-on-surface mb-md leading-relaxed">
+                        “在一回首间，才发现，山河依旧，岁月已老。”重读《百年孤独》，在早晨的阳光里感受那种宿命的静谧。
+                    </p>
+<div class="rounded-xl overflow-hidden mb-md aspect-video">
+<img alt="Book Cover" class="w-full h-full object-cover" data-alt="A close-up photograph of an old, well-loved hardcover book lying open on a rustic wooden table. A pair of vintage spectacles rests on the pages. The scene is bathed in the warm, golden light of a low-hanging morning sun, creating long shadows and highlighting the texture of the paper. The atmosphere is quiet, intellectual, and deeply nostalgic, with a color palette of warm ambers and earthy browns." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfCH-g-UZQ1dnVWmuA7ljoX590CdbvhQCC_lhmkLV72St8wsIaqTq19uc2n-TQOH6LOw6OO-_Fs84Z3nuQ-uw2UUnoYY-1XCkoYPmeiNt5MimcusPpNhHyZYoLWB5Bx1dEX-EzEew2ze2x9bHVxjz-C8v6gbHUEHASl8Rue3CVtv9kGzRenQTRfp3gzUnkHA7OEWPrYUcA1ARwNZGMn3KbZ5vPydsQexpk2A08x1l-MV9igG5m6znoKLpLoH1avbQPElrz7Y4Mffc"/>
+</div>
+<div class="flex items-center gap-2 text-primary font-medium text-label-md mb-md">
+<span class="material-symbols-outlined text-[18px]" data-icon="book">book</span>
+<span>加西亚·马尔克斯《百年孤独》</span>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="flex border-t border-outline-variant/30">
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="edit">edit</span>
+<span class="text-label-md">编辑</span>
+</button>
+<div class="w-[1px] bg-outline-variant/30"></div>
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-error hover:bg-error-container/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+<span class="text-label-md">删除</span>
+</button>
+</div>
+</article>
+<!-- Post Card 2: Quote Only -->
+<article class="glass-card rounded-2xl overflow-hidden shadow-sm relative">
+<div class="absolute top-0 right-0 p-md opacity-10">
+<span class="material-symbols-outlined text-[64px]" data-icon="format_quote">format_quote</span>
+</div>
+<div class="p-md">
+<div class="flex justify-between items-start mb-sm">
+<span class="text-caption text-outline font-medium">2023年10月08日</span>
+<div class="px-sm py-1 bg-secondary-container text-on-secondary-container rounded-full text-caption font-medium">
+                            # 读书笔记
+                        </div>
+</div>
+<p class="font-notoSerif text-h3 text-on-surface mb-md italic border-l-4 border-orange-400 pl-4 py-2">
+                        “世界上只有一种英雄主义，就是认清生活的真相后依然热爱它。”
+                    </p>
+<div class="flex items-center gap-2 text-primary font-medium text-label-md mb-md">
+<span class="material-symbols-outlined text-[18px]" data-icon="bookmark">bookmark</span>
+<span>罗曼·罗兰《米开朗琪罗传》</span>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="flex border-t border-outline-variant/30">
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="edit">edit</span>
+<span class="text-label-md">编辑</span>
+</button>
+<div class="w-[1px] bg-outline-variant/30"></div>
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-error hover:bg-error-container/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+<span class="text-label-md">删除</span>
+</button>
+</div>
+</article>
+<!-- Post Card 3: Short thought -->
+<article class="glass-card rounded-2xl overflow-hidden shadow-sm">
+<div class="p-md">
+<div class="flex justify-between items-start mb-sm">
+<span class="text-caption text-outline font-medium">2023年09月30日</span>
+<div class="px-sm py-1 bg-secondary-container text-on-secondary-container rounded-full text-caption font-medium">
+                            # 晨读
+                        </div>
+</div>
+<p class="font-notoSerif text-body-md text-on-surface mb-md leading-relaxed">
+                        今天完成《万历十五年》的第三章。黄仁宇先生的大历史观真的让人重新审视那些历史的偶然与必然。晨光中的阅读时间最是治愈。
+                    </p>
+</div>
+<!-- Action Bar -->
+<div class="flex border-t border-outline-variant/30">
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="edit">edit</span>
+<span class="text-label-md">编辑</span>
+</button>
+<div class="w-[1px] bg-outline-variant/30"></div>
+<button class="flex-1 py-3 flex items-center justify-center gap-2 text-error hover:bg-error-container/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+<span class="text-label-md">删除</span>
+</button>
+</div>
+</article>
+</div>
+</main>
+<!-- FAB for AI Assistant -->
+<button class="fixed bottom-28 right-5 w-14 h-14 rounded-full sunrise-gradient text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform z-40">
+<span class="material-symbols-outlined text-[28px]" data-icon="auto_awesome">auto_awesome</span>
+</button>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-3 bg-[#FFFDF5CC] backdrop-blur-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(42,48,60,0.1)] rounded-t-2xl">
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-notoSerif text-[10px] font-medium tracking-tight">首页</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="import_contacts">import_contacts</span>
+<span class="font-notoSerif text-[10px] font-medium tracking-tight">书架</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+<span class="font-notoSerif text-[10px] font-medium tracking-tight">AI助手</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-notoSerif text-[10px] font-medium tracking-tight">社区</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#FF6B6B] scale-110 transition-transform">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-notoSerif text-[10px] font-medium tracking-tight">我的</span>
+</div>
+</nav>
+</body></html>

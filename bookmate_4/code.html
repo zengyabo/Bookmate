@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "inverse-primary": "#e7c090",
+                        "on-secondary-container": "#3e5980",
+                        "on-primary-fixed": "#2a1800",
+                        "on-primary": "#ffffff",
+                        "surface-container": "#f5ece6",
+                        "secondary": "#455f87",
+                        "primary": "#775932",
+                        "on-surface": "#1e1b18",
+                        "error": "#ba1a1a",
+                        "primary-container": "#ffd6a5",
+                        "secondary-container": "#b5d0fd",
+                        "on-secondary-fixed": "#001c3b",
+                        "on-tertiary-fixed-variant": "#8c1520",
+                        "on-primary-container": "#795b34",
+                        "secondary-fixed-dim": "#adc8f5",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#e0d9d3",
+                        "on-secondary-fixed-variant": "#2d486d",
+                        "tertiary-container": "#ffd2d0",
+                        "background": "#fff8f4",
+                        "surface-bright": "#fff8f4",
+                        "on-error": "#ffffff",
+                        "surface": "#fff8f4",
+                        "outline-variant": "#d2c4b7",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#d5e3ff",
+                        "outline": "#80756a",
+                        "on-primary-fixed-variant": "#5c421d",
+                        "surface-variant": "#e9e1db",
+                        "primary-fixed": "#ffddb6",
+                        "on-background": "#1e1b18",
+                        "inverse-on-surface": "#f8efe9",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#34302c",
+                        "surface-tint": "#775932",
+                        "tertiary-fixed-dim": "#ffb3b0",
+                        "tertiary": "#ae2f34",
+                        "tertiary-fixed": "#ffdad8",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#e9e1db",
+                        "on-tertiary-fixed": "#410006",
+                        "primary-fixed-dim": "#e7c090",
+                        "on-surface-variant": "#4e453b",
+                        "surface-container-low": "#faf2ec",
+                        "surface-container-high": "#efe7e1",
+                        "on-tertiary-container": "#b13236"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "sm": "8px",
+                        "lg": "24px",
+                        "unit": "4px",
+                        "xl": "32px",
+                        "margin-mobile": "20px",
+                        "gutter": "16px",
+                        "xs": "4px",
+                        "md": "16px"
+                    },
+                    fontFamily: {
+                        "h3": ["Noto Serif SC", "serif"],
+                        "body-lg": ["Inter", "sans-serif"],
+                        "label-md": ["Inter", "sans-serif"],
+                        "caption": ["Inter", "sans-serif"],
+                        "h2": ["Noto Serif SC", "serif"],
+                        "h1": ["Noto Serif SC", "serif"],
+                        "body-md": ["Inter", "sans-serif"]
+                    },
+                    fontSize: {
+                        "h3": ["20px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "label-md": ["14px", { "lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                        "caption": ["12px", { "lineHeight": "1.2", "fontWeight": "400" }],
+                        "h2": ["24px", { "lineHeight": "1.3", "fontWeight": "600" }],
+                        "h1": ["32px", { "lineHeight": "1.2", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "1.5", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: #fff8f4;
+            color: #1e1b18;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .sunrise-gradient {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFD6A5 100%);
+        }
+        .glass-card {
+            background: rgba(255, 253, 245, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(229, 225, 213, 0.5);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="font-body-md min-h-screen pb-32">
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-5 h-16 bg-[#FFFDF5CC] backdrop-blur-xl border-b border-[#E5E1D5] shadow-sm">
+<button class="w-10 h-10 flex items-center justify-start text-on-surface-variant hover:opacity-80 transition-opacity Active: scale-95 duration-200">
+<span class="material-symbols-outlined" data-icon="arrow_back_ios_new">arrow_back_ios_new</span>
+</button>
+<h1 class="font-serif font-bold text-lg text-orange-600">阅读历史</h1>
+<button class="w-10 h-10 flex items-center justify-end text-orange-500 hover:opacity-80 transition-opacity Active: scale-95 duration-200">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+</header>
+<!-- Main Content Area -->
+<main class="pt-20 px-margin-mobile">
+<!-- Today Section -->
+<section class="mb-lg">
+<div class="flex items-center gap-sm mb-md">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<h2 class="font-h2 text-h2 text-on-surface">今天</h2>
+</div>
+<div class="space-y-md">
+<!-- Book Row 1 -->
+<div class="glass-card p-md rounded-xl flex gap-md shadow-sm">
+<div class="relative flex-shrink-0">
+<img alt="Book Cover" class="w-20 h-28 object-cover rounded shadow-md border border-outline-variant" data-alt="A vintage book cover with elegant serif typography resting on a rustic wooden desk. The lighting is soft and warm, coming from a nearby window during sunrise, creating long, soft shadows and highlighting the texture of the aged paper and linen binding. The overall mood is scholarly, serene, and intellectual." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnJjGQa6KglBDEZc9aZc-5lJRkJX2spqy2K8rAKYaUni7l3ZaeIj54frmRiRwQskp8u_wtquEIB7-2Wk0itylC68vi_1NYonTytSMfv_AuMN4RaZtOEbdECqz8HyOnHPmMlEPl7xwz_nv_-oUCUVW7k_gVmmo6fepYYOu5l_Oapm2KXwdhgpNrnuxYCWeCwUVHhZhXMD87J0_VXJyVb_sOH9Hx6MTwaEOPN0J22loxp0cliaV3PLCkEf-oUbBtiNZ2Lp3hLVOxd9g"/>
+</div>
+<div class="flex-grow flex flex-col justify-between">
+<div>
+<h3 class="font-h3 text-h3 text-on-surface leading-tight">追风筝的人</h3>
+<p class="font-caption text-caption text-on-surface-variant mt-xs">卡勒德·胡赛尼</p>
+</div>
+<div class="flex items-end justify-between">
+<div class="flex flex-col">
+<span class="font-caption text-[10px] text-tertiary uppercase tracking-wider font-bold">阅读至</span>
+<span class="font-label-md text-label-md text-on-surface">第 12 章</span>
+</div>
+<!-- Circular Progress Ring -->
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-surface-variant" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-width="3"></circle>
+<circle class="text-tertiary" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="31.4" stroke-width="3"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold text-on-surface">75%</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Book Row 2 -->
+<div class="glass-card p-md rounded-xl flex gap-md shadow-sm">
+<div class="relative flex-shrink-0">
+<img alt="Book Cover" class="w-20 h-28 object-cover rounded shadow-md border border-outline-variant" data-alt="A modern minimalist book cover featuring abstract geometric shapes in shades of cream, coral, and deep navy. The scene is staged in a brightly lit, contemporary home library with large windows and soft afternoon sunlight. The composition is clean and focused, evoking a sense of deep concentration and academic elegance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjTF-beMbZ3qbpFsVaD6_C73YfmRtP-2ovIHONB1XgIlST2ScSsGg2PU2eCyUjFg92_PZLqT3hwc3yxFQLQuppnFQgVxSUjoxApRjf5drq6GNvFWu5s3i9gGZnlLTOA3kY9GQKk8_rq9LBuIPKpxs7qnfAMTLnjJ55f_7khrXhMBIpR0y5xr5tCJ6NZdc6XDu039AhZe0oF3_blj_8__WgXEu0HHQVDfb8ph7bnC8M_VN6DWW4Nl63049u4CQ1J9fmBjpKBnRSDgI"/>
+</div>
+<div class="flex-grow flex flex-col justify-between">
+<div>
+<h3 class="font-h3 text-h3 text-on-surface leading-tight">百年孤独</h3>
+<p class="font-caption text-caption text-on-surface-variant mt-xs">加西亚·马尔克斯</p>
+</div>
+<div class="flex items-end justify-between">
+<div class="flex flex-col">
+<span class="font-caption text-[10px] text-tertiary uppercase tracking-wider font-bold">阅读至</span>
+<span class="font-label-md text-label-md text-on-surface">第 58 页</span>
+</div>
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-surface-variant" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-width="3"></circle>
+<circle class="text-tertiary" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="100.5" stroke-width="3"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold text-on-surface">20%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Yesterday Section -->
+<section class="mb-lg">
+<div class="flex items-center gap-sm mb-md">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<h2 class="font-h2 text-h2 text-on-surface-variant">昨天</h2>
+</div>
+<div class="space-y-md">
+<div class="glass-card p-md rounded-xl flex gap-md shadow-sm opacity-90">
+<div class="relative flex-shrink-0">
+<img alt="Book Cover" class="w-20 h-28 object-cover rounded shadow-md border border-outline-variant grayscale-[20%]" data-alt="A collection of classic leather-bound books on a dark mahogany shelf, illuminated by a warm, dim light that highlights the gold-leaf detailing on the spines. The atmosphere is quiet and cozy, reflecting a traditional library setting. The aesthetic is academic and rich with textures of old paper and polished wood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1wVutK8hBgbfJxm2Wa2A7Ak_kFZ_YbmdhQuSQzERwmmvPdgYi9g5yMMBkeQdKgXQrrE9VHL9RwKqB-Ei5NQYX6FaTJPGVrFAyJiIbcbaGuwgydJmMDf72xFD9wdi4mpkVgVp5cbov7lKLIeGt4heKnTjzqzngy2ddktT1dcBoqKADdYr58djObzK0llJxLMWk--vymAAfFaCb7tA3WuiXN7MEJDa6RljPmunxVdmJgb00IB6VJNCInP1u7uY773GniGILl_eIQBQ"/>
+</div>
+<div class="flex-grow flex flex-col justify-between">
+<div>
+<h3 class="font-h3 text-h3 text-on-surface leading-tight">人类简史</h3>
+<p class="font-caption text-caption text-on-surface-variant mt-xs">尤瓦尔·赫拉利</p>
+</div>
+<div class="flex items-end justify-between">
+<div class="flex flex-col">
+<span class="font-caption text-[10px] text-tertiary uppercase tracking-wider font-bold">已读完</span>
+<span class="font-label-md text-label-md text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified">verified</span> 100%
+                                </span>
+</div>
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-surface-variant" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-width="3"></circle>
+<circle class="text-tertiary" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="0" stroke-width="3"></circle>
+</svg>
+<span class="material-symbols-outlined text-tertiary" data-icon="check" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Earlier Section -->
+<section class="mb-lg">
+<div class="flex items-center gap-sm mb-md">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<h2 class="font-h2 text-h2 text-on-surface-variant">10月24日</h2>
+</div>
+<!-- Bento style list preview for older items -->
+<div class="grid grid-cols-2 gap-md">
+<div class="glass-card p-sm rounded-xl flex flex-col gap-sm shadow-sm">
+<img alt="Book Cover" class="w-full h-32 object-cover rounded-lg" data-alt="Close-up of an open book on a white linen bedspread, with soft morning light illuminating the text. The scene includes a ceramic cup of coffee nearby, creating a warm, cozy, and minimalist reading environment. The color palette is composed of soft creams, whites, and light brown tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0ts6pRhjDp6HIkSafIm09-ZHTPM-Eh_JdVQllqPoi9G-pDTbGIMMtA_DWGQqIQD2Mku0RzSQnp95Dx6cQvPu6aWJ47EJNK1VKyqSyBJjFdFG_nYQxEzn77raVGPKn5fMwPqUZvXwT_yY-SQFxhdZgJXhQmr08rnahNG5FFdQowGuHQnJkPIrEJ8EyyqFQd0x9QZAqpLXpU1LzcM4YWNNOzGMTkwYAIeD7oy6UUgxQhIHRigeBa8cqwV3vx1jnB6dXPuXI6wovaq0"/>
+<div class="px-xs">
+<h4 class="font-label-md text-on-surface truncate">三体</h4>
+<p class="text-[10px] text-on-surface-variant">刘慈欣</p>
+<div class="w-full bg-surface-variant h-1 rounded-full mt-sm">
+<div class="bg-tertiary h-1 rounded-full w-[45%]"></div>
+</div>
+</div>
+</div>
+<div class="glass-card p-sm rounded-xl flex flex-col gap-sm shadow-sm">
+<img alt="Book Cover" class="w-full h-32 object-cover rounded-lg" data-alt="A modern book lying on a sleek marble surface with a delicate rose petal next to it. The lighting is high-key and bright, with soft pastel accents in peach and coral. The image has a clean, high-end editorial feel, emphasizing minimalism and the beauty of printed literature." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHhi1hzBO0b-g9ll1QY-be4BpFs-uCkw0DLEjPJFv9QA4_v2gABL06NV2-SHe_hImAlbXhhem1UNZU6HAy59MWe3bwlNgBHL3JZtCw7Lk1oqzNTO3N31uVZzGSfycrnjOr3AlN75YxWFwD8TffJT5qEAmIxkauTU0wKNAkdPSvMD9fBexCQlZ0t0DU41c9kjcgdgDzaH0aIsEAcK-EYH4rbSmQgesV7bLQl3ezMqwePP8VvtGSZw7gr-m_0ibmGXj4iC79S_SX01E"/>
+<div class="px-xs">
+<h4 class="font-label-md text-on-surface truncate">小王子</h4>
+<p class="text-[10px] text-on-surface-variant">圣埃克苏佩里</p>
+<div class="w-full bg-surface-variant h-1 rounded-full mt-sm">
+<div class="bg-tertiary h-1 rounded-full w-[90%]"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Floating AI Assistant Button (Contextual Support) -->
+<button class="fixed right-6 bottom-28 w-14 h-14 rounded-full sunrise-gradient shadow-lg flex items-center justify-center text-white z-40 transition-transform active:scale-90">
+<span class="material-symbols-outlined" data-icon="auto_awesome" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</button>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-3 bg-[#FFFDF5CC] backdrop-blur-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(42,48,60,0.1)] rounded-t-2xl">
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">首页</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="import_contacts">import_contacts</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">书架</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">AI助手</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-800/60 hover:text-orange-500 transition-colors">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">社区</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#FF6B6B] scale-110 transition-transform">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-serif text-[10px] font-medium tracking-tight mt-1">我的</span>
+</div>
+</nav>
+</body></html>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-05-15T00:00:00.000Z" version="24.0.0">
+  <diagram id="fig2-1" name="图2-1 系统技术架构总览图">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="系统技术架构总览图" style="whiteSpace=wrap;html=1;fillColor=#153A5C;fontColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="400" y="20" width="300" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="client_layer" value="Android客户端层" style="whiteSpace=wrap;html=1;fillColor=#A8C8E8;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="50" y="100" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="Kotlin + Jetpack Compose" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="70" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="MVVM架构&lt;br&gt;ViewModel + StateFlow" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="290" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="Retrofit + OkHttp&lt;br&gt;网络请求" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="510" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="WebSocket&lt;br&gt;实时通知" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="730" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="Android TTS&lt;br&gt;语音合成" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="950" y="170" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="network_layer" value="网络通信层" style="whiteSpace=wrap;html=1;fillColor=#B8D8A8;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="50" y="260" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="RESTful API&lt;br&gt;HTTP/HTTPS" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="200" y="330" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="JWT Token认证&lt;br&gt;Authorization Header" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="420" y="330" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="WebSocket连接&lt;br&gt;ws://notifications" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="640" y="330" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="CORS跨域配置" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="860" y="330" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="server_layer" value="后端服务层" style="whiteSpace=wrap;html=1;fillColor=#FFE699;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="50" y="420" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="Spring Boot 3.x&lt;br&gt;内嵌Tomcat" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="70" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="21个Controller&lt;br&gt;RESTful接口" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="290" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="TokenFilter&lt;br&gt;请求拦截认证" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="510" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="20个Repository&lt;br&gt;Spring Data JPA" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="730" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="5个Config类&lt;br&gt;安全/跨域/AI/WebSocket" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="950" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="db_layer" value="数据存储层" style="whiteSpace=wrap;html=1;fillColor=#F5C4A8;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="50" y="580" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="db1" value="MySQL 8.0&lt;br&gt;InnoDB引擎" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="200" y="650" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="db2" value="20个数据表&lt;br&gt;用户/书籍/动态/评论等" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="420" y="650" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="db3" value="索引优化&lt;br&gt;userId/bookId/createdAt" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="640" y="650" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="db4" value="第三范式&lt;br&gt;消除数据冗余" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="860" y="650" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="third_layer" value="第三方服务层" style="whiteSpace=wrap;html=1;fillColor=#E8A0A0;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="50" y="740" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" value="智谱AI大模型API&lt;br&gt;AI读书助手" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="200" y="810" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="阿里云OSS&lt;br&gt;图片存储/CDN" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="420" y="810" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" value="Android TTS&lt;br&gt;语音合成引擎" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;fontSize=28;fontStyle=1;align=center;rounded=1;strokeWidth=3" vertex="1" parent="1">
+          <mxGeometry x="640" y="810" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow1" value="" style="html=1;fontSize=28;fontStyle=1;strokeWidth=3;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="1" source="client_layer" target="network_layer">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow2" value="" style="html=1;fontSize=28;fontStyle=1;strokeWidth=3;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="1" source="network_layer" target="server_layer">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow3" value="" style="html=1;fontSize=28;fontStyle=1;strokeWidth=3;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="1" source="server_layer" target="db_layer">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow4" value="" style="html=1;fontSize=28;fontStyle=1;strokeWidth=3;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="1" source="server_layer" target="third_layer">
+          <mxGeometry width="50" height="50" relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

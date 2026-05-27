@@ -1,6 +1,5 @@
 package com.bookmate.backend;
 
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -23,7 +22,6 @@ public class LeaderboardController {
     }
 
     @GetMapping
-    @Cacheable(value = "leaderboard", key = "#limit + '_' + #type")
     public ApiResponse<List<LeaderboardEntryDto>> getLeaderboard(
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String type) {

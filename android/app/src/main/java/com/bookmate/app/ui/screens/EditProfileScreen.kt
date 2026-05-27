@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,9 +38,9 @@ fun EditProfileScreen(
     onSave: (String, String, List<String>, Uri?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var name by remember { mutableStateOf(currentName) }
-    var bio by remember { mutableStateOf(currentBio) }
-    var tags by remember { mutableStateOf(currentTags) }
+    var name by remember(currentName) { mutableStateOf(currentName) }
+    var bio by remember(currentBio) { mutableStateOf(currentBio) }
+    var tags by remember(currentTags) { mutableStateOf(currentTags) }
     var newTag by remember { mutableStateOf("") }
     var showAddTagDialog by remember { mutableStateOf(false) }
     var selectedAvatarUri by remember { mutableStateOf<Uri?>(null) }
@@ -46,22 +48,23 @@ fun EditProfileScreen(
         selectedAvatarUri = uri
     }
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    ) {
         TopAppBar(
             title = { Text("编辑资料", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                 }
             },
             actions = {
                 TextButton(onClick = { onSave(name, bio, tags, selectedAvatarUri) }) {
                     Text("保存", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            }
         )
-
         Column(
             Modifier
                 .fillMaxSize()
@@ -69,6 +72,7 @@ fun EditProfileScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            // Avatar section
             Column(
                 Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -88,10 +92,12 @@ fun EditProfileScreen(
                                 model = avatarModel,
                                 contentDescription = "头像",
                                 modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                contentScale = ContentScale.Crop
                             )
                         } else {
-                            Icon(Icons.Outlined.Person, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(50.dp))
+                            Icon(Icons.Outlined.Person, null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(50.dp))
                         }
                     }
                     Box(
@@ -102,19 +108,26 @@ fun EditProfileScreen(
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Outlined.CameraAlt, null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.CameraAlt, null,
+                            tint = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.size(16.dp))
                     }
                 }
-                Text("点击更换头像", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.clickable { avatarPicker.launch("image/*") })
+                Text("点击更换头像", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.clickable { avatarPicker.launch("image/*") })
             }
 
+            // Form card
             Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Name
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("昵称", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("昵称", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
@@ -131,8 +144,10 @@ fun EditProfileScreen(
                         )
                     }
 
+                    // Bio
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("个人简介", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("个人简介", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedTextField(
                             value = bio,
                             onValueChange = { bio = it },
@@ -149,13 +164,15 @@ fun EditProfileScreen(
                         )
                     }
 
+                    // Tags
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("兴趣标签", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("兴趣标签", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(onClick = { showAddTagDialog = true }) {
                                 Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -163,16 +180,21 @@ fun EditProfileScreen(
                             }
                         }
                         Row(
-                            Modifier.fillMaxWidth(),
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             tags.forEach { tag ->
                                 AssistChip(
                                     onClick = { tags = tags - tag },
-                                    label = { Text(tag) },
+                                    label = { Text(tag, color = MaterialTheme.colorScheme.onSurface) },
                                     trailingIcon = {
-                                        Icon(Icons.Outlined.Close, null, modifier = Modifier.size(16.dp))
-                                    }
+                                        Icon(Icons.Outlined.Close, null, modifier = Modifier.size(16.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurface
+                                    )
                                 )
                             }
                         }
@@ -180,38 +202,36 @@ fun EditProfileScreen(
                 }
             }
         }
+    }
 
-        if (showAddTagDialog) {
-            AlertDialog(
-                onDismissRequest = { showAddTagDialog = false },
-                title = { Text("添加标签") },
-                text = {
-                    OutlinedTextField(
-                        value = newTag,
-                        onValueChange = { newTag = it },
-                        placeholder = { Text("输入标签名称") },
-                        singleLine = true
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (newTag.isNotBlank() && !tags.contains(newTag)) {
-                                tags = tags + newTag
-                                newTag = ""
-                                showAddTagDialog = false
-                            }
+    if (showAddTagDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddTagDialog = false },
+            title = { Text("添加标签") },
+            text = {
+                OutlinedTextField(
+                    value = newTag,
+                    onValueChange = { newTag = it },
+                    placeholder = { Text("输入标签名称") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newTag.isNotBlank() && !tags.contains(newTag)) {
+                            tags = tags + newTag
+                            newTag = ""
+                            showAddTagDialog = false
                         }
-                    ) {
-                        Text("添加")
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAddTagDialog = false; newTag = "" }) {
-                        Text("取消")
-                    }
+                ) { Text("添加") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddTagDialog = false; newTag = "" }) {
+                    Text("取消")
                 }
-            )
-        }
+            }
+        )
     }
 }

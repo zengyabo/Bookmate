@@ -1,8 +1,12 @@
 package com.bookmate.app.ui.components
 
 import androidx.compose.animation.core.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -361,90 +365,120 @@ fun ReadingHeatmap(
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    val dayLabels = listOf("一", "三", "五", "日")
+    val dayLabels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     val maxMinutes = dailyMinutes.maxOfOrNull { it.second } ?: 1f
+    val hasData = dailyMinutes.any { it.second > 0f }
+    val scrollState = rememberScrollState()
+    val weeks = remember(dailyMinutes) { dailyMinutes.chunked(7) }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (dailyMinutes.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!hasData) {
+            Box(
+                Modifier.fillMaxWidth().height(140.dp),
+                contentAlignment = Alignment.Center
             ) {
-                dailyMinutes.map { it.first.take(7) }
-                    .distinct()
-                    .take(6)
-                    .forEach { month ->
-                        Text(
-                            month.takeLast(2) + "月",
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-            }
-        }
-
-        Row {
-            Column(
-                Modifier.padding(top = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                dayLabels.forEach { label ->
-                    Text(
-                        label,
-                        fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(14.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        Icons.Outlined.LocalFireDepartment,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                        modifier = Modifier.size(36.dp)
                     )
+                    Text("暂无阅读记录", fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("开始阅读后这里会显示阅读热力图", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                 }
             }
-
-            Spacer(Modifier.width(4.dp))
-
-            val weeks = dailyMinutes.chunked(7)
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                weeks.forEach { week ->
+        } else {
+            // Single horizontally-scrollable area
+            Column(Modifier.fillMaxWidth().horizontalScroll(scrollState).padding(start = 4.dp, end = 4.dp)) {
+                // Month labels — evenly spaced across grid width, chronologically ordered
+                val months = remember(dailyMinutes) {
+                    dailyMinutes.map { it.first.take(7) } // "2026-05"
+                        .distinct()
+                        .map { it.takeLast(2).trimStart('0') + "月" }
+                }
+                val gridWidth = ((16.dp + 3.dp) * weeks.size) - 3.dp // total width of all week columns
+                Row(Modifier.padding(start = 52.dp + 3.dp).width(gridWidth),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    months.forEach { month ->
+                        Text(month, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, softWrap = false)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                // Grid + day labels in a Row, both use 16dp rows aligned
+                Row {
+                    // Day labels as first column
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        week.forEach { (_, minutes) ->
-                            val intensity = if (maxMinutes > 0f) (minutes / maxMinutes).coerceIn(0f, 1f) else 0f
-                            val color = when {
-                                minutes <= 0f -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                intensity < 0.25f -> accentColor.copy(alpha = 0.18f)
-                                intensity < 0.50f -> accentColor.copy(alpha = 0.35f)
-                                intensity < 0.75f -> accentColor.copy(alpha = 0.60f)
-                                else -> accentColor.copy(alpha = 0.88f)
-                            }
-                            Box(
-                                Modifier
-                                    .size(14.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(color)
+                        dayLabels.forEach { label ->
+                            Text(
+                                text = label,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                modifier = Modifier.width(52.dp).height(16.dp).wrapContentHeight(Alignment.CenterVertically)
                             )
                         }
-                        repeat(7 - week.size) {
-                            Spacer(Modifier.size(14.dp))
+                    }
+                    // Week columns with month boundary dividers
+                    weeks.forEachIndexed { idx, week ->
+                        if (idx > 0) {
+                            val thisMonth = week.firstOrNull()?.first?.take(7) ?: ""
+                            val prevMonth = weeks[idx - 1].firstOrNull()?.first?.take(7) ?: ""
+                            if (thisMonth != prevMonth) {
+                                // Wider gap for month boundaries
+                                Spacer(Modifier.width(8.dp))
+                            } else {
+                                Spacer(Modifier.width(3.dp))
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            week.forEach { (_, minutes) ->
+                                val intensity = if (maxMinutes > 0f) (minutes / maxMinutes).coerceIn(0f, 1f) else 0f
+                                val color = when {
+                                    minutes <= 0f -> Color(0xFFEBEDF0)
+                                    intensity < 0.25f -> Color(0xFF9BE9A8)
+                                    intensity < 0.50f -> Color(0xFF40C463)
+                                    intensity < 0.75f -> Color(0xFF30A14E)
+                                    else -> Color(0xFF216E39)
+                                }
+                                Box(
+                                    Modifier
+                                        .size(16.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(color)
+                                )
+                            }
+                            repeat(7 - week.size) {
+                                Spacer(Modifier.size(16.dp))
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("少", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.width(4.dp))
-            listOf(0.18f, 0.35f, 0.60f, 0.88f).forEach { alpha ->
-                Box(
-                    Modifier
-                        .size(12.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(accentColor.copy(alpha = alpha))
-                )
-                Spacer(Modifier.width(3.dp))
+            // Legend
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("少", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                Spacer(Modifier.width(4.dp))
+                listOf(0xFF9BE9A8, 0xFF40C463, 0xFF30A14E, 0xFF216E39).forEach { colorHex ->
+                    Box(
+                        Modifier
+                            .size(12.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color(colorHex.toInt()))
+                    )
+                    Spacer(Modifier.width(3.dp))
+                }
+                Text("多", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
             }
-            Text("多", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
         }
     }
 }

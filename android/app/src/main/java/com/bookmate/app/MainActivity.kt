@@ -87,8 +87,7 @@ class MainActivity : ComponentActivity() {
             BookmateTheme(
                 darkTheme = darkTheme,
                 fontScale = fontScale,
-                useEnglishFont = useEnglishFont,
-                useSansSerif = store.isReaderFontSansSerif()
+                useEnglishFont = useEnglishFont
             ) {
                 Surface(
                     Modifier.fillMaxSize(),
@@ -177,7 +176,6 @@ private fun AppRoot(
     val context = androidx.compose.ui.platform.LocalContext.current
     val downloadManager = remember { DownloadManager.getInstance(context) }
     val sessionStore = remember { SessionStore(context) }
-    var globalUseSansSerif by remember { mutableStateOf(sessionStore.isReaderFontSansSerif()) }
     val repository = remember { BookmateRepository() }
     val scope = rememberCoroutineScope()
 
@@ -200,14 +198,22 @@ private fun AppRoot(
     var aiLoading by remember { mutableStateOf(false) }
     var addShelfLoading by remember { mutableStateOf(false) }
     var selectedPostId by remember { mutableStateOf<Long?>(null) }
+    var deepLinkPost by remember { mutableStateOf<CommunityPostUi?>(null) }
     var selectedUserId by remember { mutableStateOf<Long?>(null) }
 
-    // Deep link handling
-    LaunchedEffect(deepLinkPostId) {
+    // Deep link handling — waits for login before consuming
+    LaunchedEffect(deepLinkPostId, token) {
         val postId = deepLinkPostId ?: return@LaunchedEffect
-        selectedPostId = postId
-        tab = Tab.POST_DETAIL
-        onDeepLinkConsumed()
+        if (token.isNullOrBlank()) return@LaunchedEffect
+        scope.launch {
+            val fetched = repository.getPostById(postId)
+            if (fetched != null) {
+                deepLinkPost = fetched.toUi()
+                selectedPostId = postId
+                tab = Tab.POST_DETAIL
+                onDeepLinkConsumed()
+            }
+        }
     }
 
     var recommendType by remember { mutableIntStateOf(0) }
@@ -236,7 +242,7 @@ var selectedCategory by remember { mutableStateOf("全部") }
     var buddyPartnerProgress by remember { mutableStateOf<com.bookmate.app.data.remote.BuddyProgressDto?>(null) }
     var busyPostActions by remember { mutableStateOf(setOf<String>()) }
     var communityBookmarkedIds by remember { mutableStateOf<List<Long>>(emptyList()) }
-    var likedPostIds by remember { mutableStateOf(setOf<Long>()) }
+    var likedPostIds by remember { mutableStateOf(sessionStore.getLikedPostIds().toSet()) }
     var busyShelfBookIds by remember { mutableStateOf(setOf<Long>()) }
     var searchHistory by remember { mutableStateOf(sessionStore.getSearchHistory()) }
 var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.LeaderboardEntryDto>>(emptyList()) }
@@ -245,7 +251,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     var challenges by remember { mutableStateOf<List<com.bookmate.app.data.model.ReadingChallengeDto>>(emptyList()) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val vm: FeedViewModel = viewModel(factory = FeedViewModelFactory(repository))
+    val vm: FeedViewModel = viewModel(factory = FeedViewModelFactory(repository, sessionStore.getLocalReadingProgressMap()))
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val searchVm: SearchViewModel = viewModel(factory = SearchViewModelFactory(repository))
@@ -280,44 +286,23 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 }
             )
             AuthRoute.LOGIN -> {
-                val loginCaptcha = remember { mutableStateOf<com.bookmate.app.data.model.CaptchaChallengeDto?>(null) }
-                val loginCaptchaLoading = remember { mutableStateOf(false) }
-                val loginCaptchaError = remember { mutableStateOf<String?>(null) }
-                LaunchedEffect(authRoute) {
-                    loginCaptchaLoading.value = true
-                    loginCaptchaError.value = null
-                    loginCaptcha.value = repository.getSliderCaptcha()
-                    loginCaptchaLoading.value = false
-                    if (loginCaptcha.value == null) loginCaptchaError.value = "验证码加载失败"
-                }
                 LoginScreen(
                     loading = loginLoading,
                     errorMessage = loginError,
-                    captcha = loginCaptcha.value,
-                    captchaLoading = loginCaptchaLoading.value,
-                    captchaError = loginCaptchaError.value,
-                    onRefreshCaptcha = {
-                        scope.launch {
-                            loginCaptchaLoading.value = true
-                            loginCaptchaError.value = null
-                            loginCaptcha.value = repository.getSliderCaptcha()
-                            loginCaptchaLoading.value = false
-                            if (loginCaptcha.value == null) loginCaptchaError.value = "验证码加载失败"
-                        }
-                    },
-                    onLogin = { account, password, captchaId, captchaToken, captchaCode ->
+                    onLogin = { account, password ->
                         scope.launch {
                             loginLoading = true
                             loginError = null
-                            val user = repository.login(account, password, captchaId, captchaToken, captchaCode)
+                            val user = repository.login(account, password)
                             if (!user?.token.isNullOrBlank()) {
                                 profileVm.updateUser(user!!)
                                 sessionStore.saveToken(user.token!!)
+                                sessionStore.saveUserId(user.id)
                                 token = user.token
                                 ApiClient.authToken = user.token
                                 WebSocketManager.connectNotifications(user.id, ServerConfig.BASE_URL)
                             } else {
-                                loginError = "登录失败，请检查账号密码或验证码"
+                                loginError = "登录失败，请检查账号密码"
                             }
                             loginLoading = false
                         }
@@ -329,83 +314,40 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 )
             }
             AuthRoute.FORGOT_PASSWORD -> {
-                val forgotCaptcha = remember { mutableStateOf<com.bookmate.app.data.model.CaptchaChallengeDto?>(null) }
-                val forgotCaptchaLoading = remember { mutableStateOf(false) }
-                val forgotCaptchaError = remember { mutableStateOf<String?>(null) }
-                LaunchedEffect(authRoute) {
-                    forgotCaptchaLoading.value = true
-                    forgotCaptchaError.value = null
-                    forgotCaptcha.value = repository.getSliderCaptcha()
-                    forgotCaptchaLoading.value = false
-                    if (forgotCaptcha.value == null) forgotCaptchaError.value = "验证码加载失败"
-                }
                 ForgotPasswordScreen(
                     onBack = { authRoute = AuthRoute.LOGIN },
                     loading = loginLoading,
                     message = loginError,
-                    captcha = forgotCaptcha.value,
-                    captchaLoading = forgotCaptchaLoading.value,
-                    captchaError = forgotCaptchaError.value,
-                    onRefreshCaptcha = {
-                        scope.launch {
-                            forgotCaptchaLoading.value = true
-                            forgotCaptchaError.value = null
-                            forgotCaptcha.value = repository.getSliderCaptcha()
-                            forgotCaptchaLoading.value = false
-                            if (forgotCaptcha.value == null) forgotCaptchaError.value = "验证码加载失败"
-                        }
-                    },
-                    onSubmit = { username, account, newPassword, captchaId, captchaToken, captchaCode ->
+                    onSubmit = { username, account, newPassword ->
                         scope.launch {
                             loginLoading = true
                             loginError = null
-                            val ok = repository.forgotPassword(username, account, newPassword, captchaId, captchaToken, captchaCode)
-                            loginError = if (ok) "密码重置成功，请使用新密码登录" else "重置失败，请检查用户名、账号或验证码"
+                            val ok = repository.forgotPassword(username, account, newPassword)
+                            loginError = if (ok) "密码重置成功，请使用新密码登录" else "重置失败，请检查用户名和账号"
                             loginLoading = false
                         }
                     }
                 )
             }
             AuthRoute.REGISTER -> {
-                val registerCaptcha = remember { mutableStateOf<com.bookmate.app.data.model.CaptchaChallengeDto?>(null) }
-                val registerCaptchaLoading = remember { mutableStateOf(false) }
-                val registerCaptchaError = remember { mutableStateOf<String?>(null) }
-                LaunchedEffect(authRoute) {
-                    registerCaptchaLoading.value = true
-                    registerCaptchaError.value = null
-                    registerCaptcha.value = repository.getSliderCaptcha()
-                    registerCaptchaLoading.value = false
-                    if (registerCaptcha.value == null) registerCaptchaError.value = "验证码加载失败"
-                }
                 RegisterScreen(
                     onBack = { authRoute = AuthRoute.LOGIN },
                     loading = loginLoading,
                     message = loginError,
-                    captcha = registerCaptcha.value,
-                    captchaLoading = registerCaptchaLoading.value,
-                    captchaError = registerCaptchaError.value,
-                    onRefreshCaptcha = {
-                        scope.launch {
-                            registerCaptchaLoading.value = true
-                            registerCaptchaError.value = null
-                            registerCaptcha.value = repository.getSliderCaptcha()
-                            registerCaptchaLoading.value = false
-                            if (registerCaptcha.value == null) registerCaptchaError.value = "验证码加载失败"
-                        }
-                    },
-                    onSubmit = { username, account, password, captchaId, captchaToken, captchaCode ->
+                    onSubmit = { username, account, password ->
                         scope.launch {
                             loginLoading = true
                             loginError = null
-                            val (user, error) = repository.register(username, account, password, captchaId, captchaToken, captchaCode)
+                            val (user, error) = repository.register(username, account, password)
                             if (user?.token != null) {
                                 profileVm.updateUser(user)
                                 sessionStore.saveToken(user.token)
+                                sessionStore.saveUserId(user.id)
                                 token = user.token
                                 ApiClient.authToken = user.token
                                 WebSocketManager.connectNotifications(user.id, ServerConfig.BASE_URL)
                             } else {
-                                loginError = error ?: "注册失败，请检查账号、密码或验证码"
+                                loginError = error ?: "注册失败，请检查账号和密码"
                             }
                             loginLoading = false
                         }
@@ -458,8 +400,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             // here — it would overwrite the correct local state with stale
                             // server data before the server has committed the update).
                             vm.updateShelfItemProgress(item.bookId, currentProgress, currentPage)
-                            repository.updateReadingProgress(uid, item.bookId, currentProgress, currentPage)
                             sessionStore.saveLocalReadingProgress(item.bookId, currentProgress, currentPage)
+                            repository.updateReadingProgress(uid, item.bookId, currentProgress, currentPage)
                             sessionStore.addReadingHistory(item.title, currentProgress, currentPage, totalPages.coerceAtLeast(1))
                             shelfRefreshKey++
                             repository.recordSession(uid, item.bookId, minutes = elapsedMin, pagesRead = (currentPage - (item.currentPage / 2).coerceAtLeast(1)).coerceAtLeast(1))
@@ -480,10 +422,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     val now = System.currentTimeMillis()
                     val elapsedMin = ((now - lastProgressTime) / 60000).toInt().coerceAtLeast(1)
                     lastProgressTime = now
+                    // Save locally synchronously — must survive app kill
+                    sessionStore.saveLocalReadingProgress(updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
+                    // Also keep FeedViewModel shelf in sync (in-memory backup)
+                    vm.updateShelfItemProgress(updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
                     scope.launch {
                         val uid = profileUiState.user?.id ?: 0L
                         repository.updateReadingProgress(uid, updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
-                        sessionStore.saveLocalReadingProgress(updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
                         repository.recordSession(uid, updatedItem.bookId, minutes = elapsedMin, pagesRead = 1)
                         WebSocketManager.sendBuddyProgress(updatedItem.bookId, uid, updatedItem.progress, updatedItem.currentPage)
                     }
@@ -535,13 +480,6 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         return
     }
 
-    // Sync global font family from reader settings
-    LaunchedEffect(readerState.isOpen) {
-        if (!readerState.isOpen) {
-            globalUseSansSerif = sessionStore.isReaderFontSansSerif()
-        }
-    }
-
     val showMainScaffold = tab in setOf(
         Tab.HOME, Tab.SHELF, Tab.AI, Tab.COMMUNITY, Tab.DETAIL, Tab.PROFILE,
         Tab.ADMIN
@@ -550,9 +488,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     LaunchedEffect(token, profileUiState.user) {
         if (!token.isNullOrBlank()) {
             if (profileUiState.user == null) {
-                // Auto-login from saved token: extract userId and restore profile
-                val userId = token!!.removePrefix("token-").substringBefore("-").toLongOrNull()
-                if (userId != null && userId > 0) {
+                // Auto-login from saved token and userId
+                val userId = sessionStore.getUserId()
+                if (userId > 0) {
                     profileVm.load(userId)
                 }
             } else {
@@ -565,8 +503,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
                 val localProgress = sessionStore.getLocalReadingProgressMap()
                 if (localProgress.isNotEmpty()) {
-                    repository.syncOfflineProgress(userId, localProgress)
-                    sessionStore.clearLocalReadingProgress()
+                    val synced = repository.syncOfflineProgress(userId, localProgress)
+                    if (synced) {
+                        sessionStore.clearLocalReadingProgress()
+                    }
+                    // If sync failed, keep local progress as safety net for next restart
                 }
             }
         }
@@ -818,7 +759,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 hotSearches = state.books.take(5).map { it.title }
             )
             Tab.POST_DETAIL -> {
-                val post = state.posts.firstOrNull { it.id == selectedPostId }
+                val post = state.posts.firstOrNull { it.id == selectedPostId } ?: deepLinkPost?.takeIf { it.id == selectedPostId }
                 if (post != null) {
                     PostDetailScreen(
                         postId = post.id,
@@ -836,16 +777,19 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             scope.launch {
                                 busyPostActions = busyPostActions + key
                                 val isLiked = post.id in likedPostIds
-                                val result = if (isLiked) {
+                                val resp = if (isLiked) {
                                     repository.unlikePost(post.id, key)
                                 } else {
                                     repository.likePost(post.id, key)
                                 }
-                                if (result != null) {
+                                if (resp.success && resp.data != null) {
                                     likedPostIds = if (isLiked) likedPostIds - post.id
                                                    else likedPostIds + post.id
+                                    sessionStore.saveLikedPostIds(likedPostIds.toList())
+                                    vm.updatePostLikes(post.id, resp.data.likes)
+                                } else {
+                                    snackbarHostState.showSnackbar(resp.message ?: "操作失败")
                                 }
-                                vm.refresh()
                                 busyPostActions = busyPostActions - key
                             }
                         },
@@ -1194,6 +1138,34 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     }
                 }
             }
+            Tab.RECOMMEND_DETAIL -> RecommendDetailScreen(
+                type = recommendType,
+                userId = profileUiState.user?.id ?: 0L,
+                onBack = { tab = Tab.HOME },
+                repository = repository
+            )
+            Tab.EDIT_PROFILE -> EditProfileScreen(
+                currentName = profileUiState.user?.username ?: "",
+                currentBio = profileUiState.user?.bio ?: "",
+                currentTags = profileUiState.user?.tags?.split(",")?.filter { it.isNotBlank() } ?: emptyList(),
+                currentAvatarUrl = profileUiState.user?.avatarUrl,
+                onBack = { tab = Tab.PROFILE },
+                onSave = { name, bio, tags, avatarUri ->
+                    scope.launch {
+                        val userId = profileUiState.user?.id ?: 0L
+                        val avatarUrl = avatarUri?.let { uri -> uploadAvatarFromUri(context, repository, uri) }
+                        val tagsStr = tags.joinToString(",")
+                        val updatedUser = repository.updateUserProfile(userId, name, avatarUrl, bio, tagsStr)
+                        if (updatedUser != null) {
+                            profileVm.updateUser(updatedUser)
+                            snackbarHostState.showSnackbar("保存成功")
+                            tab = Tab.PROFILE
+                        } else {
+                            snackbarHostState.showSnackbar("保存失败，请稍后重试")
+                        }
+                    }
+                }
+            )
             else -> Unit
         }
         return
@@ -1216,18 +1188,6 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
             title = { Text("外观设置") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("深色模式")
-                        Switch(
-                            checked = darkTheme,
-                            onCheckedChange = { onDarkModeChanged(it) }
-                        )
-                    }
-                    HorizontalDivider()
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1264,58 +1224,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     if (showFontSizeDialog) {
         var useEnglishFontLocal by remember { mutableStateOf(sessionStore.isUsingEnglishFont()) }
         var fontScaleLocal by remember { mutableStateOf(sessionStore.getFontScale()) }
-        var selectedFontName by remember { mutableStateOf(sessionStore.getSelectedFontName()) }
-        val fontOptions = listOf(
-            "系统默认" to "",
-            "宋体/Serif" to "serif",
-            "黑体/Sans" to "sans",
-            "楷体" to "kai",
-            "仿宋" to "fangsong"
-        )
         AlertDialog(
             onDismissRequest = { showFontSizeDialog = false },
             title = { Text("字体设置") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Font family selection
-                    Text("字体选择", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    fontOptions.forEach { (label, value) ->
-                        OutlinedButton(
-                            onClick = {
-                                selectedFontName = value
-                                sessionStore.saveSelectedFontName(value)
-                                when (value) {
-                                    "serif" -> {
-                                        sessionStore.saveUseEnglishFont(true)
-                                        sessionStore.saveReaderFontFamily(false)
-                                        onFontLanguageChanged(true)
-                                    }
-                                    "sans" -> {
-                                        sessionStore.saveUseEnglishFont(false)
-                                        sessionStore.saveReaderFontFamily(true)
-                                        onFontLanguageChanged(false)
-                                    }
-                                    else -> {
-                                        sessionStore.saveReaderFontFamily(false)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (selectedFontName == value) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent
-                            )
-                        ) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(label)
-                                if (selectedFontName == value) {
-                                    Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider()
-
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Font language toggle
                     Row(
                         Modifier.fillMaxWidth(),
@@ -1891,7 +1804,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     }
 
     if (showMainScaffold) {
-    BookmateTheme(darkTheme = darkTheme, fontScale = fontScale, useEnglishFont = useEnglishFont, useSansSerif = globalUseSansSerif) {
+    BookmateTheme(darkTheme = darkTheme, fontScale = fontScale, useEnglishFont = useEnglishFont) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { BottomBar(tab) { tab = it } },
@@ -1944,8 +1857,10 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
             Crossfade(targetState = tab, animationSpec = tween(300), label = "tab") { currentTab ->
             when (currentTab) {
                 Tab.HOME -> {
+                    val baseCategories = listOf("全部", "科幻", "文学", "历史", "哲学")
                     val categories = remember(state.books) {
-                        listOf("全部") + state.books.map { it.category }.filter { it.isNotBlank() }.distinct()
+                        val bookCats = state.books.map { it.category }.filter { it.isNotBlank() }.distinct()
+                        (baseCategories + bookCats).distinct()
                     }
                     val filteredBooks = if (selectedCategory == "全部") {
                         state.books
@@ -2017,10 +1932,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         scope.launch {
                             val removedItem = state.shelf.firstOrNull { it.bookId == bookId }
                             busyShelfBookIds = busyShelfBookIds + bookId
-                            val ok = repository.removeFromBookshelf(profileUiState.user?.id ?: 0L, bookId)
-                            vm.refresh()
-                            busyShelfBookIds = busyShelfBookIds - bookId
-                            if (ok) {
+                            // Optimistic: remove from UI immediately
+                            vm.removeShelfItem(bookId)
+                            val ok = repository.removeFromBookshelf(bookId)
+                            if (!ok) {
+                                vm.refresh()
+                                snackbarHostState.showSnackbar("移除失败，请重试")
+                            } else {
                                 val result = snackbarHostState.showSnackbar(
                                     message = "已从书架移除",
                                     actionLabel = "撤销",
@@ -2039,14 +1957,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                             pageCount = 0,
                                             readerCount = 0
                                         )
-                                        repository.addToBookshelf(profileUiState.user?.id ?: 0L, restoredBook)
+                                        repository.addToBookshelf(profileUiState.user?.id ?: sessionStore.getUserId(), restoredBook)
                                         vm.refresh()
                                         snackbarHostState.showSnackbar("已恢复到书架")
                                     }
                                 }
-                            } else {
-                                snackbarHostState.showSnackbar("移除失败，请重试")
                             }
+                            busyShelfBookIds = busyShelfBookIds - bookId
                         }
                     },
                     onAddBook = {
@@ -2068,33 +1985,32 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             var streamResult: String? = null
                             try {
                                 withContext(Dispatchers.IO) {
-                                    val batchBuffer = StringBuilder()
+                                    val fullText = StringBuilder()
                                     var lastFlush = System.currentTimeMillis()
                                     val result = repository.chatStream(prompt, history) { delta ->
-                                        batchBuffer.append(delta)
+                                        fullText.append(delta)
                                         val now = System.currentTimeMillis()
-                                        if (now - lastFlush >= 60 || batchBuffer.length > 80) {
-                                            val chunk = batchBuffer.toString()
-                                            batchBuffer.clear()
+                                        if (now - lastFlush >= 80) {
                                             lastFlush = now
+                                            val currentText = fullText.toString()
                                             scope.launch {
                                                 val idx = aiMessages.lastIndex
                                                 if (idx >= 0 && aiMessages[idx].role == "assistant") {
                                                     val updated = aiMessages.toMutableList()
-                                                    updated[idx] = updated[idx].copy(text = updated[idx].text + chunk)
+                                                    updated[idx] = updated[idx].copy(text = currentText)
                                                     aiMessages = updated
                                                 }
                                             }
                                         }
                                     }
                                     streamResult = result
-                                    val remainder = batchBuffer.toString()
-                                    if (remainder.isNotEmpty()) {
+                                    val finalText = fullText.toString()
+                                    if (finalText.isNotEmpty()) {
                                         scope.launch {
                                             val idx = aiMessages.lastIndex
                                             if (idx >= 0 && aiMessages[idx].role == "assistant") {
                                                 val updated = aiMessages.toMutableList()
-                                                updated[idx] = updated[idx].copy(text = updated[idx].text + remainder)
+                                                updated[idx] = updated[idx].copy(text = finalText)
                                                 aiMessages = updated
                                             }
                                         }
@@ -2356,22 +2272,20 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         scope.launch {
                             busyPostActions = busyPostActions + key
                             val isLiked = postId in likedPostIds
-                            val result = if (isLiked) {
+                            val resp = if (isLiked) {
                                 repository.unlikePost(postId, key)
                             } else {
                                 repository.likePost(postId, key)
                             }
-                            if (result != null) {
+                            if (resp.success && resp.data != null) {
                                 likedPostIds = if (isLiked) likedPostIds - postId
                                                else likedPostIds + postId
-                            }
-                            vm.refresh()
-                            val message = if (result != null) {
-                                if (isLiked) "已取消点赞" else "已点赞"
+                                sessionStore.saveLikedPostIds(likedPostIds.toList())
+                                vm.updatePostLikes(postId, resp.data.likes)
+                                snackbarHostState.showSnackbar(if (isLiked) "已取消点赞" else "已点赞")
                             } else {
-                                if (isLiked) "取消点赞失败" else "点赞失败，请重试"
+                                snackbarHostState.showSnackbar(resp.message ?: "操作失败")
                             }
-                            snackbarHostState.showSnackbar(message)
                             busyPostActions = busyPostActions - key
                         }
                     },
@@ -2670,27 +2584,27 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 }
 
                 Tab.EDIT_PROFILE -> EditProfileScreen(
-                    currentName = profileUiState.user?.username ?: "",
-                    currentBio = profileUiState.user?.bio ?: "",
-                    currentTags = profileUiState.user?.tags?.split(",")?.filter { it.isNotBlank() } ?: emptyList(),
-                    currentAvatarUrl = profileUiState.user?.avatarUrl,
-                    onBack = { tab = Tab.PROFILE },
-                    onSave = { name, bio, tags, avatarUri ->
-                        scope.launch {
-                            val userId = profileUiState.user?.id ?: 0L
-                            val avatarUrl = avatarUri?.let { uri -> uploadAvatarFromUri(context, repository, uri) }
-                            val tagsStr = tags.joinToString(",")
-                            val updatedUser = repository.updateUserProfile(userId, name, avatarUrl, bio, tagsStr)
-                            if (updatedUser != null) {
-                                profileVm.updateUser(updatedUser)
-                                snackbarHostState.showSnackbar("保存成功")
-                                tab = Tab.PROFILE
-                            } else {
-                                snackbarHostState.showSnackbar("保存失败，请稍后重试")
+                        currentName = profileUiState.user?.username ?: "",
+                        currentBio = profileUiState.user?.bio ?: "",
+                        currentTags = profileUiState.user?.tags?.split(",")?.filter { it.isNotBlank() } ?: emptyList(),
+                        currentAvatarUrl = profileUiState.user?.avatarUrl,
+                        onBack = { tab = Tab.PROFILE },
+                        onSave = { name, bio, tags, avatarUri ->
+                            scope.launch {
+                                val userId = profileUiState.user?.id ?: 0L
+                                val avatarUrl = avatarUri?.let { uri -> uploadAvatarFromUri(context, repository, uri) }
+                                val tagsStr = tags.joinToString(",")
+                                val updatedUser = repository.updateUserProfile(userId, name, avatarUrl, bio, tagsStr)
+                                if (updatedUser != null) {
+                                    profileVm.updateUser(updatedUser)
+                                    snackbarHostState.showSnackbar("保存成功")
+                                    tab = Tab.PROFILE
+                                } else {
+                                    snackbarHostState.showSnackbar("保存失败，请稍后重试")
+                                }
                             }
                         }
-                    }
-                )
+                    )
 
                 Tab.ADMIN -> AdminScreen(
                     onBack = { tab = Tab.PROFILE },
@@ -2700,6 +2614,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
                 Tab.RECOMMEND_DETAIL -> RecommendDetailScreen(
                     type = recommendType,
+                    userId = profileUiState.user?.id ?: 0L,
                     onBack = { tab = Tab.HOME },
                     repository = repository
                 )
@@ -2768,7 +2683,7 @@ private fun SplashScreen(onFinished: () -> Unit) {
 
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.primary),
+            .background(Color(0xFFC56A3C)),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

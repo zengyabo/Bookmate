@@ -1,7 +1,6 @@
 package com.bookmate.backend;
 
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -27,7 +26,6 @@ public class BookController {
     }
 
     @GetMapping
-    @Cacheable("books")
     public ApiResponse<List<BookDto>> getBooks() {
         var items = repository.findAll(Sort.by(Sort.Direction.DESC, "readerCount"))
                 .stream().map(this::toDto).toList();

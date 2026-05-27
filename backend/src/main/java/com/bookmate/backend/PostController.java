@@ -50,6 +50,18 @@ public class PostController {
     private final ConcurrentHashMap<String, Instant> actionIdempotency = new ConcurrentHashMap<>();
     private final ExecutorService aiSummaryExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
+    /** Purge expired idempotency entries every 30 minutes. */
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 1_800_000)
+    public void cleanupIdempotency() {
+        Instant cutoff = Instant.now().minus(java.time.Duration.ofMinutes(10));
+        actionIdempotency.entrySet().removeIf(e -> e.getValue().isBefore(cutoff));
+    }
+
+    @jakarta.annotation.PreDestroy
+    public void shutdown() {
+        aiSummaryExecutor.shutdown();
+    }
+
     @Value("${oss.endpoint}")
     private String ossEndpoint;
 
@@ -102,6 +114,13 @@ public class PostController {
     public ApiResponse<List<PostDto>> getPosts() {
         List<PostDto> posts = toDtoList(repository.findAllNewestFirst());
         return ApiResponse.ok(posts, "获取成功");
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<PostDto> getPostById(@PathVariable Long id) {
+        return repository.findById(id)
+                .map(e -> ApiResponse.ok(toDto(e), "获取成功"))
+                .orElseGet(() -> ApiResponse.fail("动态不存在或已被删除"));
     }
 
     @GetMapping("/page")
@@ -229,7 +248,8 @@ public class PostController {
     }
 
     @PostMapping("/upload-image")
-    public ApiResponse<String> uploadImage(@RequestBody UploadImageRequest req) {
+    public ApiResponse<String> uploadImage(@RequestBody UploadImageRequest req, HttpServletRequest request) {
+        getAuthenticatedUserId(request);
         if (req.base64Data() == null || req.base64Data().isBlank()) {
             return ApiResponse.fail("请选择要上传的图片");
         }
@@ -487,6 +507,15 @@ public class PostController {
 
     private void createNotification(Long userId, String type, String content, Long fromUserId, String relatedType) {
         if (userId == null) return;
+        String fromUserName = null;
+        String fromUserAvatar = null;
+        if (fromUserId != null) {
+            var fromUser = userRepository.findById(fromUserId);
+            if (fromUser.isPresent()) {
+                fromUserName = fromUser.get().getUsername();
+                fromUserAvatar = fromUser.get().getAvatarUrl();
+            }
+        }
         NotificationEntity n = new NotificationEntity(
                 userId,
                 type,
@@ -501,6 +530,8 @@ public class PostController {
                 saved.getType(),
                 saved.getContent(),
                 saved.getFromUserId(),
+                fromUserName,
+                fromUserAvatar,
                 saved.getRelatedType(),
                 saved.getRelatedId(),
                 saved.getCreatedAt(),

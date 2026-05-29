@@ -24,56 +24,46 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final CaptchaService captchaService;
     private final JwtUtil jwtUtil;
 
     public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                          CaptchaService captchaService, JwtUtil jwtUtil) {
+                          JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.captchaService = captchaService;
         this.jwtUtil = jwtUtil;
-    }
-
-    @GetMapping("/captcha/slide")
-    public ApiResponse<CaptchaChallengeDto> getCaptcha() {
-        return ApiResponse.ok(captchaService.generateCaptcha(), "验证码已生成");
     }
 
     @PostMapping("/login")
     public ApiResponse<UserDto> login(@RequestBody LoginRequest request) {
-        if (!captchaService.verifyAndConsume(request.captchaId(), request.captchaToken(), request.captchaCode())) {
-            return ApiResponse.fail("验证码错误或已过期，请重试");
-        }
         if (isBlank(request.account()) || isBlank(request.password())) {
             return ApiResponse.fail("请输入账号和密码");
         }
-        if (request.account().trim().length() < 3) {
+        String account = request.account().trim();
+        if (account.length() < 3) {
             return ApiResponse.fail("账号格式有误，至少需要3个字符");
         }
 
         // Rate limiting for login attempts
-        String accountKey = request.account().trim();
         Instant now = Instant.now();
-        var record = loginAttempts.get(accountKey);
+        var record = loginAttempts.get(account);
         if (record != null && record.lockedUntil() != null && now.isBefore(record.lockedUntil())) {
             long remainSec = record.lockedUntil().getEpochSecond() - now.getEpochSecond();
             return ApiResponse.fail("登录尝试过于频繁，请 " + (remainSec / 60 + 1) + " 分钟后再试");
         }
 
-        var userOpt = userRepository.findByAccount(request.account());
+        var userOpt = userRepository.findByAccount(account);
         if (userOpt.isEmpty()) {
-            recordLoginAttempt(accountKey, now);
+            recordLoginAttempt(account, now);
             return ApiResponse.fail("该账号尚未注册");
         }
 
         var user = userOpt.get();
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            recordLoginAttempt(accountKey, now);
+            recordLoginAttempt(account, now);
             return ApiResponse.fail("密码不正确，请核对后重试");
         }
 
-        loginAttempts.remove(accountKey);
+        loginAttempts.remove(account);
 
         String token = jwtUtil.generateToken(user.getId(), user.getRole());
         UserDto dto = new UserDto(user.getId(), user.getUsername(), user.getAccount(),
@@ -83,9 +73,6 @@ public class AuthController {
 
     @PostMapping("/register")
     public ApiResponse<UserDto> register(@RequestBody RegisterRequest request) {
-        if (!captchaService.verifyAndConsume(request.captchaId(), request.captchaToken(), request.captchaCode())) {
-            return ApiResponse.fail("验证码错误或已过期，请重试");
-        }
         if (isBlank(request.username()) || isBlank(request.account()) || isBlank(request.password())) {
             return ApiResponse.fail("请填写完整的注册信息");
         }
@@ -113,9 +100,6 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ApiResponse<Void> forgotPassword(@RequestBody ForgotPasswordRequest request) {
-        if (!captchaService.verifyAndConsume(request.captchaId(), request.captchaToken(), request.captchaCode())) {
-            return ApiResponse.fail("验证码错误或已过期，请重试");
-        }
         if (isBlank(request.username()) || isBlank(request.account()) || isBlank(request.newPassword())) {
             return ApiResponse.fail("请填写用户名、账号和新密码");
         }
@@ -123,29 +107,29 @@ public class AuthController {
             return ApiResponse.fail("新密码长度不能少于 6 位");
         }
 
-        String accountKey = request.account().trim();
+        String account = request.account().trim();
 
         var now = Instant.now();
-        var record = resetAttempts.get(accountKey);
+        var record = resetAttempts.get(account);
 
         if (record != null && record.lockedUntil() != null && now.isBefore(record.lockedUntil())) {
             long remainMin = (record.lockedUntil().getEpochSecond() - now.getEpochSecond()) / 60 + 1;
             return ApiResponse.fail("该账号已被临时锁定，请 " + remainMin + " 分钟后再试");
         }
 
-        var userByAccount = userRepository.findByAccount(accountKey);
+        var userByAccount = userRepository.findByAccount(account);
         if (userByAccount.isEmpty()) {
-            recordAttempt(accountKey, now);
+            recordAttempt(account, now);
             return ApiResponse.fail("该账号尚未注册");
         }
 
         var user = userByAccount.get();
         if (!user.getUsername().equalsIgnoreCase(request.username().trim())) {
-            recordAttempt(accountKey, now);
+            recordAttempt(account, now);
             return ApiResponse.fail("用户名与账号不匹配，请核对后重试");
         }
 
-        resetAttempts.remove(accountKey);
+        resetAttempts.remove(account);
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);

@@ -52,7 +52,7 @@ fun EditProfileScreen(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     ) {
         TopAppBar(
-            title = { Text("编辑资料", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("编辑资料", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, null,

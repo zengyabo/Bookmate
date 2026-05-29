@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import com.bookmate.app.data.model.UserDto
 import com.bookmate.app.data.repo.BookmateRepository
 import com.bookmate.app.ui.components.*
@@ -29,9 +31,10 @@ fun UserProfileScreen(
     currentUserId: Long = 0L,
     username: String = "书友",
     @Suppress("UNUSED_PARAMETER") avatarUrl: String = "",
-    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit = {},
+    onBack: () -> Unit = {},
     repository: BookmateRepository? = null,
-    onPostClick: (Long) -> Unit = {}
+    onPostClick: (Long) -> Unit = {},
+    onMessageClick: (Long, String) -> Unit = { _, _ -> }
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var following by remember { mutableStateOf(false) }
@@ -65,6 +68,17 @@ fun UserProfileScreen(
     }
 
     val displayName = userProfile?.username ?: username
+
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        TopAppBar(
+            title = { Text(displayName, maxLines = 1, color = MaterialTheme.colorScheme.onSurface) },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -157,6 +171,16 @@ fun UserProfileScreen(
                             color = if (following) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
                         )
                     }
+
+                    if (currentUserId > 0 && userId != currentUserId) {
+                        OutlinedButton(
+                            onClick = { onMessageClick(userId, displayName) },
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("发消息", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
         }
@@ -176,7 +200,7 @@ fun UserProfileScreen(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    userShelf.filter { it.progress > 0 }.take(10).forEach { item ->
+                    userShelf.take(10).forEach { item ->
                         Card(
                             modifier = Modifier.width(120.dp),
                             shape = RoundedCornerShape(12.dp),
@@ -247,5 +271,6 @@ fun UserProfileScreen(
                 }
             }
         }
+    }
     }
 }

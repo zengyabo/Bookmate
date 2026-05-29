@@ -34,7 +34,7 @@ class BookmateRepository {
     }
     private val streamClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
+        .readTimeout(600, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
@@ -47,19 +47,14 @@ class BookmateRepository {
         return if (response.success) response.data else null
     }
 
-    suspend fun getSliderCaptcha(): CaptchaChallengeDto? {
-        return runCatching { ApiClient.api.getSliderCaptcha().data }
+    suspend fun login(account: String, password: String): UserDto? {
+        return runCatching { ApiClient.api.login(LoginRequest(account, password)).data }
             .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
     }
 
-    suspend fun login(account: String, password: String, captchaId: String, captchaToken: String, captchaCode: String): UserDto? {
-        return runCatching { ApiClient.api.login(LoginRequest(account, password, captchaId, captchaToken, captchaCode)).data }
-            .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
-    }
-
-    suspend fun register(username: String, account: String, password: String, captchaId: String, captchaToken: String, captchaCode: String): Pair<UserDto?, String?> {
+    suspend fun register(username: String, account: String, password: String): Pair<UserDto?, String?> {
         return runCatching {
-            val response = ApiClient.api.register(RegisterRequest(username, account, password, captchaId, captchaToken, captchaCode))
+            val response = ApiClient.api.register(RegisterRequest(username, account, password))
             if (response.success) {
                 Pair(response.data, null)
             } else {
@@ -70,8 +65,8 @@ class BookmateRepository {
         }
     }
 
-    suspend fun forgotPassword(username: String, account: String, newPassword: String, captchaId: String, captchaToken: String, captchaCode: String): Boolean {
-        return runCatching { ApiClient.api.forgotPassword(ForgotPasswordRequest(username, account, newPassword, captchaId, captchaToken, captchaCode)).success }
+    suspend fun forgotPassword(username: String, account: String, newPassword: String): Boolean {
+        return runCatching { ApiClient.api.forgotPassword(ForgotPasswordRequest(username, account, newPassword)).success }
             .onFailure { Log.e(TAG, "API error", it) }.getOrDefault(false)
     }
 
@@ -111,8 +106,14 @@ class BookmateRepository {
     }
 
     suspend fun recordSession(userId: Long, bookId: Long, minutes: Int, pagesRead: Int): Boolean {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val timePeriod = when {
+            hour in 6..11 -> "morning"
+            hour in 12..17 -> "afternoon"
+            else -> "evening"
+        }
         return runCatching {
-            ApiClient.api.recordSession(RecordSessionRequest(userId, bookId, minutes, pagesRead)).success
+            ApiClient.api.recordSession(RecordSessionRequest(userId, bookId, minutes, pagesRead, timePeriod)).success
         }.onFailure { Log.e(TAG, "API error", it) }.getOrDefault(false)
     }
 
@@ -120,9 +121,12 @@ class BookmateRepository {
         runCatching { ApiClient.api.checkAchievements(userId) }
     }
 
-    suspend fun removeFromBookshelf(userId: Long, bookId: Long): Boolean {
-        return runCatching { ApiClient.api.removeFromBookshelf(userId, bookId).success }
-            .onFailure { Log.e(TAG, "API error", it) }.getOrDefault(false)
+    suspend fun removeFromBookshelf(bookId: Long): Boolean {
+        val response = ApiClient.api.removeFromBookshelf(bookId)
+        if (!response.success) {
+            Log.w(TAG, "removeFromBookshelf rejected: ${response.message}")
+        }
+        return response.success
     }
 
     suspend fun getPosts(): List<PostDto> {
@@ -145,10 +149,10 @@ class BookmateRepository {
             .onFailure { Log.e(TAG, "API error", it) }.getOrElse { emptyList() }
     }
 
-    suspend fun createPost(content: String, userId: Long, bookId: Long? = null): PostDto? {
+    suspend fun createPost(content: String, userId: Long, bookId: Long? = null, authorName: String = "书友"): PostDto? {
         val req = CreatePostRequest(
             userId = userId,
-            authorName = "Bookmate 用户",
+            authorName = authorName,
             bookId = bookId,
             content = content
         )
@@ -176,14 +180,16 @@ class BookmateRepository {
             .onFailure { Log.e(TAG, "API error", it) }.getOrDefault(false)
     }
 
-    suspend fun likePost(postId: Long, actionId: String? = null): PostDto? {
-        return runCatching { ApiClient.api.likePost(postId, actionId).data }
-            .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
+    suspend fun likePost(postId: Long, actionId: String? = null): ApiResponse<PostDto> {
+        return runCatching { ApiClient.api.likePost(postId, actionId) }
+            .onFailure { Log.e(TAG, "Like network error", it) }
+            .getOrDefault(ApiResponse(false, null, "网络异常"))
     }
 
-    suspend fun unlikePost(postId: Long, actionId: String? = null): PostDto? {
-        return runCatching { ApiClient.api.unlikePost(postId, actionId).data }
-            .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
+    suspend fun unlikePost(postId: Long, actionId: String? = null): ApiResponse<PostDto> {
+        return runCatching { ApiClient.api.unlikePost(postId, actionId) }
+            .onFailure { Log.e(TAG, "Unlike network error", it) }
+            .getOrDefault(ApiResponse(false, null, "网络异常"))
     }
 
     suspend fun commentPost(
@@ -282,9 +288,24 @@ class BookmateRepository {
             .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
     }
 
+    suspend fun getPostById(postId: Long): PostDto? {
+        return runCatching { ApiClient.api.getPostById(postId).data }
+            .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
+    }
+
     suspend fun chat(message: String, history: List<AiMessage>): String? {
         return runCatching { ApiClient.api.chat(AiChatRequest(message = message, history = history)).data }
             .onFailure { Log.e(TAG, "API error", it) }.getOrNull()
+    }
+
+    suspend fun bookSummary(bookId: Long): String? {
+        return runCatching { ApiClient.api.bookSummary(bookId).data }
+            .onFailure { Log.e(TAG, "bookSummary error", it) }.getOrNull()
+    }
+
+    suspend fun bookReview(bookId: Long, style: String = "文艺"): String? {
+        return runCatching { ApiClient.api.bookReview(bookId, style).data }
+            .onFailure { Log.e(TAG, "bookReview error", it) }.getOrNull()
     }
 
     fun chatStream(message: String, history: List<AiMessage>, onDelta: (String) -> Unit): String? {
@@ -684,14 +705,22 @@ class BookmateRepository {
         return runCatching { ApiClient.api.searchAll(keyword, page, size).data }.onFailure { Log.e(TAG, "API error", it) }.getOrNull()
     }
 
-    // Sync locally saved reading progress to server after reconnecting
-    suspend fun syncOfflineProgress(userId: Long, progressMap: Map<Long, Triple<Int, Int, Long>>) {
+    // Sync locally saved reading progress to server after reconnecting.
+    // Returns true only when ALL entries synced successfully.
+    suspend fun syncOfflineProgress(userId: Long, progressMap: Map<Long, Triple<Int, Int, Long>>): Boolean {
+        if (progressMap.isEmpty()) return true
+        var allOk = true
         progressMap.forEach { (bookId, triple) ->
             val (progress, currentPage, _) = triple
-            runCatching {
+            val response = runCatching {
                 ApiClient.api.updateBookshelfProgress(userId, bookId, ProgressUpdateRequest(progress, currentPage))
-            }.onFailure { Log.e(TAG, "Sync progress failed for book $bookId", it) }
+            }.getOrNull()
+            if (response == null || !response.success) {
+                Log.w(TAG, "Sync progress failed for book $bookId")
+                allOk = false
+            }
         }
+        return allOk
     }
 
     // ---- Admin ----
@@ -753,5 +782,57 @@ class BookmateRepository {
 
     suspend fun updateSystemConfig(key: String, userId: Long, value: String): Map<String, Any>? {
         return runCatching { ApiClient.api.updateSystemConfig(key, userId, mapOf("configValue" to value)).data }.onFailure { Log.e(TAG, "Admin update config error", it) }.getOrNull()
+    }
+
+    // ---- Book Battles ----
+    suspend fun getCurrentBattles(): List<Map<String, Any>> {
+        return runCatching { ApiClient.api.getCurrentBattles().data ?: emptyList() }.onFailure { Log.e(TAG, "Battle error", it) }.getOrDefault(emptyList())
+    }
+
+    suspend fun refreshBattles(): List<Map<String, Any>> {
+        return runCatching { ApiClient.api.getCurrentBattles(refresh = true).data ?: emptyList() }.onFailure { Log.e(TAG, "Battle refresh error", it) }.getOrDefault(emptyList())
+    }
+
+    suspend fun voteBattle(battleId: Long, side: String): Map<String, Any>? {
+        return runCatching { ApiClient.api.voteBattle(battleId, side).data }.onFailure { Log.e(TAG, "Vote error", it) }.getOrNull()
+    }
+
+    suspend fun getMyBattleVote(battleId: Long): Map<String, String>? {
+        return runCatching { ApiClient.api.getMyBattleVote(battleId).data }.onFailure { Log.e(TAG, "MyVote error", it) }.getOrNull()
+    }
+
+    // ---- Messages ----
+    suspend fun getConversations(userId: Long): List<Map<String, Any>> {
+        return runCatching { ApiClient.api.getConversations(userId).data ?: emptyList() }
+            .onFailure { Log.e(TAG, "Conversations error", it) }.getOrElse { emptyList() }
+    }
+
+    suspend fun getMessages(userId: Long, partnerId: Long): List<Map<String, Any>> {
+        return runCatching { ApiClient.api.getMessages(userId, partnerId).data ?: emptyList() }
+            .onFailure { Log.e(TAG, "Messages error", it) }.getOrElse { emptyList() }
+    }
+
+    suspend fun sendMessage(senderId: Long, receiverId: Long, content: String): Map<String, Any>? {
+        return runCatching {
+            ApiClient.api.sendMessage(mapOf("senderId" to senderId, "receiverId" to receiverId, "content" to content)).data
+        }.onFailure { Log.e(TAG, "Send msg error", it) }.getOrNull()
+    }
+
+    suspend fun markMessagesRead(userId: Long, partnerId: Long): Boolean {
+        return runCatching { ApiClient.api.markMessagesRead(userId, partnerId).success }
+            .onFailure { Log.e(TAG, "Mark read error", it) }.getOrDefault(false)
+    }
+
+    suspend fun getUnreadMessageCount(userId: Long): Long {
+        return runCatching {
+            (ApiClient.api.getUnreadMessageCount(userId).data?.get("count") as? Number)?.toLong() ?: 0L
+        }.onFailure { Log.e(TAG, "Unread count error", it) }.getOrDefault(0L)
+    }
+
+    // ---- FCM ----
+    suspend fun registerFcmToken(userId: Long, token: String): Boolean {
+        return runCatching {
+            ApiClient.api.registerFcmToken(mapOf("userId" to userId.toString(), "token" to token)).success
+        }.onFailure { Log.e(TAG, "FCM register error", it) }.getOrDefault(false)
     }
 }

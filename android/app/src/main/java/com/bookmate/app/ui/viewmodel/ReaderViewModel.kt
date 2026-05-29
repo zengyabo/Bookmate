@@ -19,8 +19,7 @@ data class ReaderUiState(
     val onlineContent: List<String> = emptyList(),
     val isOfflineMode: Boolean = false,
     val contentLoading: Boolean = false,
-    val contentFailed: Boolean = false,
-    val sessionStartMs: Long = 0L
+    val contentFailed: Boolean = false
 ) {
     val contentPages: List<String> get() = if (isOfflineMode) offlineContent else onlineContent
     val needsRetry: Boolean get() = contentPages.isEmpty() || (contentPages.size <= 1 && contentPages.firstOrNull()?.startsWith("正在加载") == true)
@@ -38,8 +37,7 @@ class ReaderViewModel(
         _uiState.value = ReaderUiState(
             item = item,
             isOpen = true,
-            targetPage = targetPage,
-            sessionStartMs = System.currentTimeMillis()
+            targetPage = targetPage
         )
     }
 
@@ -88,18 +86,7 @@ class ReaderViewModel(
         val state = _uiState.value
         val item = state.item ?: return
         viewModelScope.launch {
-            // Persist reading progress
             repository.updateReadingProgress(userId, item.bookId, item.progress, item.currentPage)
-
-            // Record reading session (compute elapsed minutes)
-            val elapsedMs = System.currentTimeMillis() - state.sessionStartMs
-            val minutes = ((elapsedMs / 60000).toInt()).coerceIn(1, 240)
-            val totalPages = state.contentPages.size.coerceAtLeast(1)
-            val estimatedPagesRead = if (totalPages <= 1) 1
-                else ((item.progress / 100f) * totalPages).toInt().coerceAtLeast(1)
-            repository.recordSession(userId, item.bookId, minutes, estimatedPagesRead)
-
-            // Buddy read real-time sync
             onBuddySync?.invoke(item.bookId, userId, item.progress, item.currentPage)
         }
     }

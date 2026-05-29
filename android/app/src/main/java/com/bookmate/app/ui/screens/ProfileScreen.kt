@@ -53,6 +53,8 @@ fun ProfileScreen(
     onChangePassword: () -> Unit = {},
     onAdmin: () -> Unit = {},
     onFollowing: () -> Unit = {},
+    onMessages: () -> Unit = {},
+    messageUnread: Long = 0,
     isAdmin: Boolean = false,
     onShelfSummary: () -> Unit = {},
     cacheSize: String = "计算中...",
@@ -128,7 +130,7 @@ fun ProfileScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                    Text(username, fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text(username, fontFamily = FontFamily.Default, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     if (userId > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.Tag, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
@@ -205,6 +207,7 @@ fun ProfileScreen(
         MenuCard("我的帖子", Icons.Outlined.DynamicFeed, onClick = onMyPosts)
         MenuCard("我的收藏", Icons.Outlined.Favorite, onClick = onMyFavorites)
         MenuCard("关注与粉丝", Icons.Outlined.People, onClick = onFollowing)
+        MenuCard("消息", Icons.AutoMirrored.Outlined.Chat, rightText = if (messageUnread > 0) "${messageUnread}条未读" else null, onClick = onMessages)
         MenuCard("阅读历史", Icons.Outlined.HistoryEdu, onClick = onMyHistory)
         MenuCard("书签笔记", Icons.Outlined.Bookmark, onClick = onBookmarksNotes)
         MenuCard("离线下载", Icons.Outlined.Download, rightText = "管理", onClick = onOfflineDownloads)
@@ -252,8 +255,7 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                @Suppress("DEPRECATION")
-                Icon(Icons.Outlined.Logout, null, tint = MaterialTheme.colorScheme.onPrimary)
+                Icon(Icons.AutoMirrored.Outlined.Logout, null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(Modifier.width(8.dp))
                 Text("退出登录", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium)
             }

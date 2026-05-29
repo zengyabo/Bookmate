@@ -9,6 +9,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,7 @@ data class OnboardingPage(
 
 private val onboardingPages = listOf(
     OnboardingPage(
-        icon = Icons.Outlined.MenuBook,
+        icon = Icons.AutoMirrored.Outlined.MenuBook,
         title = "以书会友",
         subtitle = "在阅读中遇见共鸣的灵魂\n每一本书都是一次相遇"
     ),
@@ -55,7 +56,6 @@ fun OnboardingScreen(
     onGetStarted: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { onboardingPages.size })
-    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -109,7 +109,7 @@ fun OnboardingScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 26.sp,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = FontFamily.Default,
                     fontStyle = FontStyle.Italic
                 )
             }

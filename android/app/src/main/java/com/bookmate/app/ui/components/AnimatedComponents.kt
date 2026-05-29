@@ -3,14 +3,24 @@ package com.bookmate.app.ui.components
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -65,6 +75,7 @@ fun GradientText(
     fontStyle: FontStyle? = null,
     lineHeight: TextUnit = TextUnit.Unspecified
 ) {
+    val brush = Brush.linearGradient(gradientColors)
     Text(
         text = text,
         modifier = modifier,
@@ -72,7 +83,7 @@ fun GradientText(
         fontWeight = fontWeight,
         fontStyle = fontStyle,
         lineHeight = lineHeight,
-        color = gradientColors.firstOrNull() ?: MaterialTheme.colorScheme.primary
+        style = TextStyle(brush = brush)
     )
 }
 
@@ -190,4 +201,221 @@ fun ShimmerLoading(
         modifier = modifier
             .background(brush, shape)
     )
+}
+
+// ── Sci-Fi stats components ──
+
+object SciFiColors {
+    val Bg = Color(0xFF080C18)
+    val CardBg = Color(0xFF111827)
+    val Cyan = Color(0xFF00E5FF)
+    val CyanDim = Color(0xFF00838F)
+    val Purple = Color(0xFFB388FF)
+    val Green = Color(0xFF69F0AE)
+    val Border = Color(0xFF1E293B)
+    val BorderGlow = Color(0xFF0D7377)
+    val Text = Color(0xFFE0E0E0)
+    val TextDim = Color(0xFF64748B)
+    val OverlayCyan = Color(0x1800E5FF)
+}
+
+@Composable
+fun SciFiRevealCard(
+    revealed: Boolean,
+    onReveal: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    hiddenHint: String = "TAP TO DECRYPT",
+    content: @Composable () -> Unit
+) {
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (revealed) 0.6f else 0.15f,
+        animationSpec = tween(600),
+        label = "glowAlpha"
+    )
+
+    val scanOffset by rememberInfiniteTransition(label = "scanLine").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing), RepeatMode.Restart),
+        label = "scanY"
+    )
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .drawBehind {
+                // Glow border
+                drawRoundRect(
+                    color = SciFiColors.Cyan.copy(alpha = glowAlpha),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+            }
+            .border(1.dp, SciFiColors.Border, RoundedCornerShape(14.dp))
+            .background(SciFiColors.CardBg)
+            .clickable { if (!revealed) onReveal() }
+    ) {
+        Box {
+            content()
+
+            if (!revealed) {
+                // Scanning overlay
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SciFiColors.CardBg.copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Scan line
+                    Canvas(Modifier.fillMaxSize()) {
+                        val y = scanOffset * size.height
+                        drawLine(
+                            color = SciFiColors.Cyan.copy(alpha = 0.3f),
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 2f
+                        )
+                        // gradient below scan line
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    SciFiColors.Cyan.copy(alpha = 0.08f),
+                                    SciFiColors.Cyan.copy(alpha = 0f)
+                                ),
+                                startY = y,
+                                endY = y + 80f
+                            ),
+                            topLeft = Offset(0f, y),
+                            size = androidx.compose.ui.geometry.Size(size.width, 80f)
+                        )
+                    }
+
+                    // Hidden content indicator
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (label.isNotEmpty()) {
+                            Text(
+                                label,
+                                color = SciFiColors.Cyan.copy(alpha = 0.5f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 2.sp
+                            )
+                        }
+                        Icon(
+                            Icons.Outlined.Lock,
+                            null,
+                            tint = SciFiColors.Cyan.copy(alpha = 0.4f),
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.TouchApp,
+                                null,
+                                tint = SciFiColors.Cyan.copy(alpha = 0.5f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                hiddenHint,
+                                color = SciFiColors.Cyan.copy(alpha = 0.5f),
+                                fontSize = 11.sp,
+                                letterSpacing = 1.sp
+                            )
+                        }
+                        // Glitch text — fake encrypted chars
+                        Text(
+                            "▓▓▓▓ ▓▓▓▓▓▓ ▓▓▓▓",
+                            color = SciFiColors.Cyan.copy(alpha = 0.2f),
+                            fontSize = 10.sp,
+                            letterSpacing = 3.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SciFiSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    accentColor: Color = SciFiColors.Cyan
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Canvas(Modifier.size(14.dp)) {
+            // Small hex/tech indicator
+            drawCircle(
+                color = accentColor.copy(alpha = 0.3f),
+                radius = size.minDimension / 2
+            )
+            drawCircle(
+                color = accentColor,
+                radius = 3.dp.toPx()
+            )
+            drawLine(
+                color = accentColor.copy(alpha = 0.4f),
+                start = Offset(0f, size.height / 2),
+                end = Offset(size.width, size.height / 2),
+                strokeWidth = 1f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 2f))
+            )
+        }
+        Text(
+            title,
+            color = accentColor.copy(alpha = 0.85f),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp
+        )
+    }
+}
+
+@Composable
+fun SciFiStatValue(
+    value: String,
+    revealed: Boolean,
+    modifier: Modifier = Modifier,
+    unit: String = "",
+    accentColor: Color = SciFiColors.Cyan
+) {
+    val alpha by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.3f,
+        animationSpec = tween(400),
+        label = "valueAlpha"
+    )
+
+    Column(
+        modifier = modifier.graphicsLayer(
+            alpha = alpha
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = if (revealed) value else "---",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = accentColor,
+            letterSpacing = 1.sp
+        )
+        if (unit.isNotEmpty()) {
+            Text(
+                unit,
+                fontSize = 11.sp,
+                color = SciFiColors.TextDim,
+                letterSpacing = 1.sp
+            )
+        }
+    }
 }

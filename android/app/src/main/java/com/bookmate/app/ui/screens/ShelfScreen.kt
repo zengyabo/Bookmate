@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.bookmate.app.data.model.BookshelfItemDto
+import com.bookmate.app.ui.components.PullToRefreshWrapper
+import com.bookmate.app.ui.components.SkeletonShelfGrid
 
 @Composable
 internal fun ShelfScreenContent(
@@ -33,6 +36,9 @@ internal fun ShelfScreenContent(
     onBookClick: (BookshelfItemDto) -> Unit,
     onRemoveBook: (Long) -> Unit,
     onAddBook: () -> Unit = {},
+    loading: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var removingBookId by remember { mutableStateOf<Long?>(null) }
@@ -57,13 +63,23 @@ internal fun ShelfScreenContent(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    if (loading && shelf.isEmpty() && !isRefreshing) {
+        SkeletonShelfGrid(modifier = modifier)
+        return
+    }
+
+    PullToRefreshWrapper(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
         Text("Bookmate", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +105,7 @@ internal fun ShelfScreenContent(
                         .background(if (listMode) MaterialTheme.colorScheme.surface else Color.Transparent)
                         .padding(6.dp)
                 ) {
-                    Icon(Icons.Outlined.FormatListBulleted, null, tint = if (listMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.clickable { onToggleMode() })
+                    Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, null, tint = if (listMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.clickable { onToggleMode() })
                 }
             }
         }
@@ -404,5 +420,6 @@ internal fun ShelfScreenContent(
                 }
             }
         )
+    }
     }
 }

@@ -1,5 +1,7 @@
 package com.bookmate.backend;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,10 +9,17 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class BookshelfDataInitializer {
 
+    private static final Logger log = LoggerFactory.getLogger(BookshelfDataInitializer.class);
+    private static final String SEED_MARKER = "bookshelf_seeded";
+
     @Bean
-    CommandLineRunner initBookshelf(BookshelfItemRepository repository) {
+    CommandLineRunner initBookshelf(BookshelfItemRepository repository, SystemConfigRepository configRepo) {
         return args -> {
-            if (repository.count() == 0) {
+            boolean alreadySeeded = configRepo.findByConfigKey(SEED_MARKER).isPresent();
+
+            if (!alreadySeeded && repository.count() == 0) {
+                log.info("首次启动，创建示例书架数据");
+
                 BookshelfItemEntity a = new BookshelfItemEntity();
                 a.setUserId(1L);
                 a.setBookId(1L);
@@ -41,6 +50,19 @@ public class BookshelfDataInitializer {
                 repository.save(a);
                 repository.save(b);
                 repository.save(c);
+
+                SystemConfigEntity marker = new SystemConfigEntity();
+                marker.setConfigKey(SEED_MARKER);
+                marker.setConfigValue("true");
+                configRepo.save(marker);
+                log.info("示例书架数据初始化完成");
+            } else if (!alreadySeeded) {
+                // Existing deployment: set marker so admin changes never get overwritten
+                SystemConfigEntity marker = new SystemConfigEntity();
+                marker.setConfigKey(SEED_MARKER);
+                marker.setConfigValue("true");
+                configRepo.save(marker);
+                log.info("书架已有数据，设置种子标记");
             }
         };
     }

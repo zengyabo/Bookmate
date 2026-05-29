@@ -1,6 +1,11 @@
 package com.bookmate.app.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,19 +13,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookmate.app.data.model.ReadingStatsDto
 import com.bookmate.app.data.remote.DailyReadingItem
-import com.bookmate.app.ui.components.*
 import com.bookmate.app.ui.components.CardElevation
+import com.bookmate.app.ui.components.*
 import com.bookmate.app.ui.theme.AppGradients
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,12 +58,40 @@ fun StatsDetailScreen(
     val remainMinutes = totalMinutes % 60
     val wordsEstimate = if (totalPages > 0) (totalPages * 500L) else 0L
 
+    // Tap-to-reveal states — each section independently decrypted
+    var overviewRevealed by remember { mutableStateOf(false) }
+    var weeklyRevealed by remember { mutableStateOf(false) }
+    var categoryRevealed by remember { mutableStateOf(false) }
+    var periodRevealed by remember { mutableStateOf(false) }
+    var trendRevealed by remember { mutableStateOf(false) }
+    var heatmapRevealed by remember { mutableStateOf(false) }
+    var dailyRevealed by remember { mutableStateOf(false) }
+
+    // One-tap reveal all
+    var allRevealed by remember { mutableStateOf(false) }
+    LaunchedEffect(allRevealed) {
+        if (allRevealed) {
+            overviewRevealed = true
+            kotlinx.coroutines.delay(120)
+            weeklyRevealed = true
+            kotlinx.coroutines.delay(120)
+            categoryRevealed = true
+            kotlinx.coroutines.delay(120)
+            periodRevealed = true
+            kotlinx.coroutines.delay(120)
+            trendRevealed = true
+            kotlinx.coroutines.delay(120)
+            heatmapRevealed = true
+            kotlinx.coroutines.delay(120)
+            dailyRevealed = true
+        }
+    }
+
     val heatmapData = remember(dailyData) {
         if (dailyData.isNotEmpty()) dailyData.map { it.date to it.minutes.toFloat() }
         else emptyList()
     }
 
-    // Weekly aggregation
     val weekly = remember(dailyData) {
         if (dailyData.isNotEmpty()) {
             val last7 = dailyData.takeLast(7)
@@ -59,27 +101,28 @@ fun StatsDetailScreen(
         }
     }
 
-    // Monthly trend
-    val monthlyTrend = remember(dailyData) {
-        if (dailyData.size >= 7) {
-            val weeks = dailyData.chunked(7)
-            weeks.takeLast(4).mapIndexed { i, week -> "第${i + 1}周" to week.sumOf { it.minutes }.toFloat() }
+    val trendData = remember(dailyData) {
+        // Show last 30 days of daily reading data (including zeros)
+        // Re-sample to ~15 evenly spaced points for readability
+        val recent = dailyData.takeLast(30)
+        if (recent.size <= 15) {
+            recent.map { it.date.takeLast(5) to it.minutes.toFloat() }
         } else {
-            listOf("第1周" to 0f, "第2周" to 0f, "第3周" to 0f, "第4周" to 0f)
+            // Sample every other day to keep ~15 data points
+            val step = recent.size / 15
+            recent.filterIndexed { i, _ -> i % step == 0 || i == recent.size - 1 }
+                .map { it.date.takeLast(5) to it.minutes.toFloat() }
         }
     }
 
-    // Category pie chart data
     val catPieData = remember(categoryData) {
         categoryData.map { it.date to it.minutes.toFloat() }
     }
 
-    // Time period data
     val periodChartData = remember(periodData) {
         periodData.map { it.date to it.minutes.toFloat() }
     }
 
-    // Recent daily detail (last 14 days with actual reading)
     val dailyDetail = remember(dailyData) {
         dailyData.filter { it.minutes > 0 }.takeLast(14).reversed()
     }
@@ -91,12 +134,31 @@ fun StatsDetailScreen(
         else -> "统计详情"
     }
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TopAppBar(
-            title = { Text("${type}详情") },
+            title = { Text(type + "详情", color = MaterialTheme.colorScheme.onSurface) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack, null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            actions = {
+                TextButton(onClick = { allRevealed = !allRevealed }) {
+                    Icon(
+                        if (allRevealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (allRevealed) "全部隐藏" else "全部显示",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp
+                    )
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -104,246 +166,481 @@ fun StatsDetailScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Overview card
+            // ── 概览卡片 ──
             item {
-                ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Medium) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                when (type) {
-                                    "阅读时间" -> Icons.Outlined.Timer
-                                    "阅读书籍" -> Icons.Outlined.AutoStories
-                                    "字数" -> Icons.Outlined.Description
-                                    else -> Icons.Outlined.Insights
-                                },
-                                null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            GradientText(
-                                text = highlightTitle,
-                                fontSize = 18.sp,
-                                gradientColors = AppGradients.Primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                RevealCard(
+                    revealed = overviewRevealed,
+                    onReveal = { overviewRevealed = true },
+                    label = highlightTitle,
+                    icon = when (type) {
+                        "阅读时间" -> Icons.Outlined.Timer
+                        "阅读书籍" -> Icons.Outlined.AutoStories
+                        "字数" -> Icons.Outlined.Description
+                        else -> Icons.Outlined.Insights
+                    }
+                ) {
+                    when (type) {
+                        "阅读时间" -> {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                StatValue("$hours", "小时", MaterialTheme.colorScheme.primary)
+                                StatValue("$remainMinutes", "分钟", MaterialTheme.colorScheme.primary)
+                                StatValue("$currentStreak", "连续天数", MaterialTheme.colorScheme.secondary)
+                                StatValue("$longestStreak", "最长记录", MaterialTheme.colorScheme.tertiary)
+                            }
                         }
-
-                        when (type) {
-                            "阅读时间" -> {
-                                Text("累计阅读时长：${hours}小时${remainMinutes}分钟", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("连续阅读天数：${currentStreak}天", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("最长连续记录：${longestStreak}天", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        "阅读书籍" -> {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                StatValue("$totalBooks", "阅读书籍", MaterialTheme.colorScheme.primary)
+                                StatValue("$totalPages", "阅读页数", MaterialTheme.colorScheme.secondary)
+                                StatValue("$currentStreak", "连续天数", MaterialTheme.colorScheme.tertiary)
                             }
-                            "阅读书籍" -> {
-                                Text("累计阅读书籍：${totalBooks}本", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("累计阅读页数：${totalPages}页", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("连续阅读天数：${currentStreak}天", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        "字数" -> {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                StatValue(formatNumber(wordsEstimate), "估算字数", MaterialTheme.colorScheme.primary)
+                                StatValue("$hours", "小时", MaterialTheme.colorScheme.secondary)
+                                StatValue("${remainMinutes}", "分钟", MaterialTheme.colorScheme.tertiary)
                             }
-                            "字数" -> {
-                                Text("估算阅读字数：${formatNumber(wordsEstimate)}字", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("累计阅读时长：${hours}小时${remainMinutes}分钟", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            else -> {
-                                Text("累计阅读时长：${hours}小时${remainMinutes}分钟", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("累计阅读页数：${totalPages}页", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("累计阅读书籍：${totalBooks}本", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        else -> {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                StatValue("${hours}h${remainMinutes}m", "时长", MaterialTheme.colorScheme.primary)
+                                StatValue("$totalPages", "页数", MaterialTheme.colorScheme.secondary)
+                                StatValue("$totalBooks", "书籍", MaterialTheme.colorScheme.tertiary)
                             }
                         }
                     }
                 }
             }
 
-            // Weekly bar chart
+            // ── 7天柱状图 ──
             item {
-                ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("最近7天阅读时长（分钟）", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        if (weekly.any { it.second > 0f }) {
-                            BarChart(data = weekly, modifier = Modifier.height(180.dp), barColor = MaterialTheme.colorScheme.primary)
-                        } else {
-                            Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Outlined.BarChart, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("最近7天暂无阅读数据", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                                }
-                            }
-                        }
+                RevealCard(
+                    revealed = weeklyRevealed,
+                    onReveal = { weeklyRevealed = true },
+                    label = "最近7天阅读时长（分钟）",
+                    icon = Icons.Outlined.BarChart
+                ) {
+                    if (weekly.any { it.second > 0f }) {
+                        BarChart(
+                            data = weekly,
+                            modifier = Modifier.height(180.dp),
+                            barColor = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        EmptyHint("最近7天暂无阅读数据")
                     }
                 }
             }
 
-            // Category distribution — PIE CHART
+            // ── 类别分布 ──
             if (catPieData.isNotEmpty()) {
                 item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("阅读类别分布", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            PieChart(data = catPieData, modifier = Modifier.fillMaxWidth())
-                        }
+                    RevealCard(
+                        revealed = categoryRevealed,
+                        onReveal = { categoryRevealed = true },
+                        label = "阅读类别分布",
+                        icon = Icons.Outlined.PieChart
+                    ) {
+                        PieChart(data = catPieData, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
 
-            // Time period analysis
+            // ── 时段分析 ──
             if (periodChartData.isNotEmpty()) {
                 item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("阅读时段分析", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            if (totalMinutes > 0) {
-                                BarChart(data = periodChartData, modifier = Modifier.height(150.dp), barColor = Color(0xFFFF9800))
-                            } else {
-                                Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                                    Text("暂无时段数据", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Monthly trend
-            item {
-                ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("阅读活跃度趋势", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        if (monthlyTrend.any { it.second > 0f }) {
-                            LineChart(
-                                data = monthlyTrend,
-                                modifier = Modifier.height(180.dp),
-                                lineColor = MaterialTheme.colorScheme.primary,
-                                fillColor = listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                )
+                    RevealCard(
+                        revealed = periodRevealed,
+                        onReveal = { periodRevealed = true },
+                        label = "阅读时段分析",
+                        icon = Icons.Outlined.Schedule
+                    ) {
+                        if (totalMinutes > 0) {
+                            BarChart(
+                                data = periodChartData,
+                                modifier = Modifier.height(140.dp),
+                                barColor = Color(0xFFFF9800)
                             )
                         } else {
-                            Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.AutoMirrored.Outlined.ShowChart, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("最近暂无活跃趋势数据", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                                }
-                            }
+                            EmptyHint("暂无时段数据")
                         }
                     }
                 }
             }
 
-            // Reading heatmap
+            // ── 活跃度趋势 ──
+            item {
+                RevealCard(
+                    revealed = trendRevealed,
+                    onReveal = { trendRevealed = true },
+                    label = "阅读活跃度趋势（近30天）",
+                    icon = Icons.AutoMirrored.Outlined.ShowChart
+                ) {
+                    if (trendData.isNotEmpty()) {
+                        LineChart(
+                            data = trendData,
+                            modifier = Modifier.height(200.dp),
+                            lineColor = MaterialTheme.colorScheme.primary,
+                            fillColor = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
+                            )
+                        )
+                    } else {
+                        EmptyHint("暂无活跃趋势数据")
+                    }
+                }
+            }
+
+            // ── 阅读热力图 ──
             if (heatmapData.isNotEmpty() && type != "阅读书籍") {
                 item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("阅读热力图", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            ReadingHeatmap(
-                                dailyMinutes = heatmapData,
-                                modifier = Modifier.fillMaxWidth(),
-                                accentColor = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    RevealCard(
+                        revealed = heatmapRevealed,
+                        onReveal = { heatmapRevealed = true },
+                        label = "阅读热力图",
+                        icon = Icons.Outlined.GridView
+                    ) {
+                        ReadingHeatmap(
+                            dailyMinutes = heatmapData,
+                            modifier = Modifier.fillMaxWidth(),
+                            accentColor = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
 
-            // Daily detail list
+            // ── 每日明细 ──
             if (dailyDetail.isNotEmpty()) {
                 item {
-                    Text("每日阅读明细", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ListAlt, null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            "每日阅读明细",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "轻触查看",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                    }
                 }
-                items(dailyDetail) { item ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                item {
+                    RevealCard(
+                        revealed = dailyRevealed,
+                        onReveal = { dailyRevealed = true },
+                        label = "每日明细",
+                        icon = Icons.Outlined.CalendarMonth
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (dailyRevealed) {
+                                dailyDetail.forEach { item ->
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.CalendarToday, null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                item.date,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Timer, null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                "${item.minutes}分钟",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                repeat(5) {
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .width(80.dp)
+                                                .height(12.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        )
+                                        Box(
+                                            Modifier
+                                                .width(40.dp)
+                                                .height(12.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 类型专属卡片 ──
+            when (type) {
+                "阅读书籍" -> {
+                    item {
+                        RevealCard(
+                            revealed = overviewRevealed,
+                            onReveal = { overviewRevealed = true },
+                            label = "阅读成就",
+                            icon = Icons.Outlined.EmojiEvents
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.CalendarToday, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.width(8.dp))
-                                Text(item.date, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(4.dp))
-                                Text("${item.minutes}分钟", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Book count card — only for 阅读书籍
-            if (type == "阅读书籍") {
-                item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("阅读成就", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${totalBooks}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("阅读书籍", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${currentStreak}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("连续天数", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${longestStreak}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("最长记录", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                StatValue("$totalBooks", "阅读书籍", MaterialTheme.colorScheme.primary)
+                                StatValue("$currentStreak", "连续天数", MaterialTheme.colorScheme.secondary)
+                                StatValue("$longestStreak", "最长记录", MaterialTheme.colorScheme.tertiary)
                             }
                         }
                     }
                 }
-            }
-
-            // Time breakdown — only for 阅读时间
-            if (type == "阅读时间") {
-                item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("时长概览", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                "阅读时间" -> {
+                    item {
+                        RevealCard(
+                            revealed = overviewRevealed,
+                            onReveal = { overviewRevealed = true },
+                            label = "时长概览",
+                            icon = Icons.Outlined.Timer
+                        ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${hours}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("小时", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${remainMinutes}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("分钟", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${currentStreak}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    Text("连续天数", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                StatValue("$hours", "小时", MaterialTheme.colorScheme.primary)
+                                StatValue("$remainMinutes", "分钟", MaterialTheme.colorScheme.secondary)
+                                StatValue("$currentStreak", "连续天数", MaterialTheme.colorScheme.tertiary)
+                            }
+                        }
+                    }
+                }
+                "字数" -> {
+                    item {
+                        RevealCard(
+                            revealed = overviewRevealed,
+                            onReveal = { overviewRevealed = true },
+                            label = "字数估算",
+                            icon = Icons.Outlined.Description
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    "基于每页约500字的估算",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "${formatNumber(wordsEstimate)}字",
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Word estimate — only for 字数
-            if (type == "字数") {
-                item {
-                    ModernCard(modifier = Modifier.fillMaxWidth(), elevation = CardElevation.Small) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("字数估算", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("基于每页约500字的估算", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(4.dp))
-                            Text("${formatNumber(wordsEstimate)}字", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+}
+
+// ── Warm-themed reveal card ──
+
+@Composable
+private fun RevealCard(
+    revealed: Boolean,
+    onReveal: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    content: @Composable () -> Unit
+) {
+    val borderAlpha by animateFloatAsState(
+        targetValue = if (revealed) 0.3f else 0.08f,
+        animationSpec = tween(400),
+        label = "borderA"
+    )
+
+    val scanOffset by rememberInfiniteTransition(label = "scan").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
+        label = "scanY"
+    )
+
+    // Capture theme colors for use in non-composable draw lambdas
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    ModernCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (revealed) {
+                    drawRoundRect(
+                        color = primaryColor.copy(alpha = borderAlpha),
+                        cornerRadius = CornerRadius(16.dp.toPx()),
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                }
+            }
+            .clickable { if (!revealed) onReveal() },
+        elevation = CardElevation.Small
+    ) {
+        Box {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Header row
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (icon != null) {
+                        Icon(
+                            icon, null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Text(
+                        label,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = onSurfaceColor
+                    )
+                }
+
+                if (revealed) {
+                    content()
+                }
+            }
+
+            // Reveal overlay
+            if (!revealed) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(surfaceColor.copy(alpha = 0.88f))
+                        .clickable { onReveal() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Scanning line
+                        Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+                            val y = scanOffset * size.height
+                            drawLine(
+                                color = primaryColor.copy(alpha = 0.15f),
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = 1.5f
+                            )
                         }
+                        Text(
+                            "轻触显示数据",
+                            fontSize = 12.sp,
+                            color = onSurfaceVariantColor.copy(alpha = 0.5f)
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StatValue(
+    value: String,
+    unit: String,
+    accentColor: Color
+) {
+    val alpha by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(500),
+        label = "statAlpha"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.graphicsLayer(alpha = alpha)
+    ) {
+        Text(
+            text = value,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = accentColor
+        )
+        Text(
+            unit,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun EmptyHint(text: String) {
+    Box(
+        Modifier.fillMaxWidth().height(120.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                Icons.Outlined.Info, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
     }
 }

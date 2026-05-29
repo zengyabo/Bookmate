@@ -50,10 +50,14 @@ private val DarkColors = darkColorScheme(
     onSecondary = Color(0xFF0A2018),
 )
 
-// Legacy compatibility — GradientText uses AppGradients.Primary as single accent color.
-// Other named gradients are vestigial; only Primary is referenced across the codebase.
 object AppGradients {
-    val Primary = listOf(Color(0xFFC56A3C))
+    val Primary = listOf(Color(0xFFC56A3C), Color(0xFFE8A87C))
+    val WarmSunset = listOf(Color(0xFFC56A3C), Color(0xFFD4845A), Color(0xFFE8A87C))
+    val LiteraryGold = listOf(Color(0xFF8B6914), Color(0xFFC56A3C), Color(0xFFD4A84B))
+    val CoolBlue = listOf(Color(0xFF3A7DB5), Color(0xFF5A9EC8))
+    val DeepPurple = listOf(Color(0xFF6B4E8A), Color(0xFF8E6BB8))
+    val ForestGreen = listOf(Color(0xFF5A8A6A), Color(0xFF7BAB8A))
+    val HeroGradient = listOf(Color(0xFF3A1C0E), Color(0xFF6B3520), Color(0xFF2C1608))
 }
 
 // Reading surface colors — independent of app chrome
@@ -66,17 +70,65 @@ object ReadingColors {
     val NightText = Color(0xFFD4C8B0)
 }
 
+// Category-based accent colors for dynamic theming
+object CategoryColors {
+    val literary = Color(0xFFB5653A)       // 文学 - warm brown
+    val scifi = Color(0xFF3A7DB5)          // 科幻 - cool blue
+    val history = Color(0xFFB8863A)        // 历史 - bronze
+    val psychology = Color(0xFF8E6BB8)     // 心理 - soft purple
+    val philosophy = Color(0xFF5A8A6A)     // 哲学 - deep green
+    val business = Color(0xFF3A5A8A)       // 商业 - navy blue
+    val novel = Color(0xFFC55A6A)          // 小说 - rose
+    val humanities = Color(0xFF4A8A8A)     // 人文 - teal
+
+    fun forCategory(category: String?): Color = when {
+        category == null -> LightColors.primary
+        category.contains("文学") -> literary
+        category.contains("科幻") -> scifi
+        category.contains("历史") -> history
+        category.contains("心理") -> psychology
+        category.contains("哲学") -> philosophy
+        category.contains("商业") -> business
+        category.contains("小说") -> novel
+        category.contains("人文") -> humanities
+        else -> LightColors.primary
+    }
+}
+
+fun categoryColorScheme(category: String?, dark: Boolean): androidx.compose.material3.ColorScheme {
+    val accent = CategoryColors.forCategory(category)
+    val base = if (dark) DarkColors else LightColors
+    return base.copy(
+        primary = accent,
+        primaryContainer = accent.copy(alpha = 0.12f),
+        secondary = accent.copy(alpha = 0.7f),
+        secondaryContainer = accent.copy(alpha = 0.08f)
+    )
+}
+
+@Composable
+fun CategoryThemed(
+    category: String?,
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    MaterialTheme(
+        colorScheme = categoryColorScheme(category, darkTheme),
+        typography = MaterialTheme.typography,
+        content = content
+    )
+}
+
 @Composable
 fun BookmateTheme(
     darkTheme: Boolean = false,
     fontScale: Float = 1.0f,
     useEnglishFont: Boolean = false,
-    useSansSerif: Boolean = false,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = bookmateTypography(fontScale.coerceIn(0.85f, 1.3f), useEnglishFont, useSansSerif),
+        typography = bookmateTypography(fontScale.coerceIn(0.85f, 1.3f), useEnglishFont),
         content = content
     )
 }

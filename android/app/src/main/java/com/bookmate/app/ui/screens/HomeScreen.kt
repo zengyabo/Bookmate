@@ -35,6 +35,9 @@ import com.bookmate.app.ui.theme.AppGradients
 @Composable
 internal fun HomeScreenContent(
     books: List<BookDto>,
+    loading: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onBookClick: (BookDto) -> Unit,
     onViewAll: () -> Unit,
     selectedCategory: String = "全部",
@@ -43,6 +46,7 @@ internal fun HomeScreenContent(
     onSearchClick: () -> Unit = {},
     onNotifications: () -> Unit = {},
     onRecommendClick: (Int) -> Unit = {},
+    onBattleClick: () -> Unit = {},
     onFavoriteClick: (BookDto) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -58,13 +62,23 @@ internal fun HomeScreenContent(
         recVisible = true
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+    if (loading && books.isEmpty() && !isRefreshing) {
+        SkeletonHomeGrid(modifier = modifier)
+        return
+    }
+
+    PullToRefreshWrapper(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TopBrand(showSearch = true, onSearchClick = onSearchClick, onNotifications = onNotifications)
         }
@@ -139,6 +153,29 @@ internal fun HomeScreenContent(
                             Text("看看大家都在讨论哪些热门阅读话题", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text("浏览话题 →", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                // Card 3 — 书籍PK
+                Card(
+                    modifier = Modifier.width(240.dp).height(190.dp)
+                        .clickable { onBattleClick() },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.size(40.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.SportsEsports, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            }
+                            Text("书籍对决", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("为你喜欢的书籍投票，看看哪本更受欢迎", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("参与对决 →", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -228,6 +265,7 @@ internal fun HomeScreenContent(
         }
 
         Spacer(Modifier.height(16.dp))
+    }
     }
 }
 

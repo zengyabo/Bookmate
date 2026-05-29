@@ -9,6 +9,12 @@ import org.json.JSONObject
 class SessionStore(context: Context) {
     private val prefs = context.getSharedPreferences("bookmate_session", Context.MODE_PRIVATE)
 
+    fun saveFcmToken(token: String) {
+        prefs.edit().putString("fcm_token", token).apply()
+    }
+
+    fun getFcmToken(): String? = prefs.getString("fcm_token", null)
+
     fun saveUseEnglishFont(useEnglish: Boolean) {
         prefs.edit().putBoolean("use_english_font", useEnglish).apply()
     }
@@ -34,10 +40,16 @@ class SessionStore(context: Context) {
     }
 
     fun clearToken() {
-        prefs.edit().remove("token").commit()
+        prefs.edit().remove("token").remove("user_id").commit()
     }
 
     fun getToken(): String? = prefs.getString("token", null)
+
+    fun saveUserId(userId: Long) {
+        prefs.edit().putLong("user_id", userId).apply()
+    }
+
+    fun getUserId(): Long = prefs.getLong("user_id", 0L)
 
     fun saveServerAddress(address: String) {
         prefs.edit().putString("server_address", address).apply()
@@ -176,7 +188,7 @@ class SessionStore(context: Context) {
             put("updatedAt", updatedAt)
         }
         root.put(bookId.toString(), item)
-        prefs.edit().putString("local_reading_progress", root.toString()).apply()
+        prefs.edit().putString("local_reading_progress", root.toString()).commit()
     }
 
     fun getLocalReadingProgressMap(): Map<Long, Triple<Int, Int, Long>> {
@@ -237,12 +249,6 @@ class SessionStore(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    fun saveSelectedFontName(name: String) {
-        prefs.edit().putString("selected_font_name", name).apply()
-    }
-
-    fun getSelectedFontName(): String = prefs.getString("selected_font_name", "") ?: ""
-
     fun clearSearchHistory() {
         prefs.edit().remove("search_history").apply()
     }
@@ -259,12 +265,6 @@ class SessionStore(context: Context) {
     }
 
     fun getReaderLineHeight(): Float = prefs.getFloat("reader_line_height", 1.9f)
-
-    fun saveReaderFontFamily(isSansSerif: Boolean) {
-        prefs.edit().putBoolean("reader_font_sans_serif", isSansSerif).apply()
-    }
-
-    fun isReaderFontSansSerif(): Boolean = prefs.getBoolean("reader_font_sans_serif", false)
 
     fun saveReaderTheme(themeIndex: Int) {
         prefs.edit().putInt("reader_theme_index", themeIndex).apply()
@@ -308,6 +308,18 @@ class SessionStore(context: Context) {
     }
 
     fun getReadingHistoryJson(): String = prefs.getString("reading_history_local", "[]") ?: "[]"
+
+    fun deleteReadingHistoryItem(index: Int): Boolean {
+        val json = getReadingHistoryJson()
+        val arr = try { org.json.JSONArray(json) } catch (_: Exception) { org.json.JSONArray() }
+        if (index < 0 || index >= arr.length()) return false
+        val newArr = org.json.JSONArray()
+        for (i in 0 until arr.length()) {
+            if (i != index) newArr.put(arr.get(i))
+        }
+        prefs.edit().putString("reading_history_local", newArr.toString()).apply()
+        return true
+    }
 
     fun clearReadingHistory() {
         prefs.edit().remove("reading_history_local").apply()

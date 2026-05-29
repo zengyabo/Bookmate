@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -67,6 +69,7 @@ fun CommunityScreen(
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val pullRefreshState = rememberPullRefreshState(refreshing = loading, onRefresh = onRefresh)
     val currentTab = remember { mutableStateOf(feedMode) }
     val sessionStore = remember { com.bookmate.app.data.local.SessionStore(context) }
@@ -311,6 +314,7 @@ fun CommunityScreen(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 modifier = Modifier.clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     sessionStore.saveLikedPostIds(likedPostIds.toList())
                                     onLikePost(post.id)
                                 },
@@ -533,7 +537,7 @@ fun ShareDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.clickable {
                                     if (label == "系统分享") {
-                                        val shareText = "$postContent\n\n打开Bookmate查看：bookmate://post/$postId"
+                                        val shareText = "$postContent\n\n打开Bookmate查看：http://[REDACTED-SERVER-IP]:8080/post/$postId"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
                                             putExtra(Intent.EXTRA_TEXT, shareText)

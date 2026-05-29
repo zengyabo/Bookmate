@@ -74,7 +74,7 @@ public class CommentController {
         CommentEntity comment = new CommentEntity();
         comment.setPostId(req.postId());
         comment.setUserId(req.userId());
-        comment.setAuthorName(req.authorName() == null || req.authorName().isBlank() ? "Bookmate 用户" : req.authorName());
+        comment.setAuthorName(req.authorName() == null || req.authorName().isBlank() ? userRepository.findById(req.userId()).map(UserEntity::getUsername).orElse("书友") : req.authorName());
         comment.setContent(req.content());
         comment.setParentId(null);
         comment.setCreatedAt(LocalDateTime.now());
@@ -108,7 +108,7 @@ public class CommentController {
         CommentEntity reply = new CommentEntity();
         reply.setPostId(parent.getPostId());
         reply.setUserId(req.userId());
-        reply.setAuthorName(req.authorName() == null || req.authorName().isBlank() ? "Bookmate 用户" : req.authorName());
+        reply.setAuthorName(req.authorName() == null || req.authorName().isBlank() ? userRepository.findById(req.userId()).map(UserEntity::getUsername).orElse("书友") : req.authorName());
         reply.setContent(req.content());
         reply.setParentId(parent.getId());
         reply.setCreatedAt(LocalDateTime.now());

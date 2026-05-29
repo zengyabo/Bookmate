@@ -123,12 +123,9 @@ public class BookshelfController {
 
     @Transactional
     @DeleteMapping("/{bookId}")
-    public ApiResponse<Void> deleteBook(@RequestParam Long userId, @PathVariable Long bookId,
+    public ApiResponse<Void> deleteBook(@PathVariable Long bookId,
                                          HttpServletRequest httpRequest) {
-        Long authUserId = getAuthenticatedUserId(httpRequest);
-        if (!authUserId.equals(userId)) {
-            return ApiResponse.fail("暂无操作权限");
-        }
+        Long userId = getAuthenticatedUserId(httpRequest);
         var optional = repository.findByUserIdAndBookId(userId, bookId);
         if (optional.isPresent()) {
             repository.delete(optional.get());

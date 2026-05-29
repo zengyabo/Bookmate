@@ -103,7 +103,8 @@ public class AchievementTriggerService {
             NotificationEntity saved = notificationRepository.save(n);
             notificationHandler.pushToUser(userId, new NotificationDto(
                     saved.getId(), saved.getUserId(), saved.getType(), saved.getContent(),
-                    saved.getFromUserId(), saved.getRelatedType(), saved.getRelatedId(), saved.getCreatedAt(), saved.getIsRead()
+                    saved.getFromUserId(), null, null,
+                    saved.getRelatedType(), saved.getRelatedId(), saved.getCreatedAt(), saved.getIsRead()
             ));
         } catch (Exception e) {
             log.warning("Achievement notification failed: " + e.getMessage());

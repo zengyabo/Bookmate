@@ -1,14 +1,15 @@
 package com.bookmate.app.ui.components
 
 import androidx.compose.animation.core.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,9 +20,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -133,20 +138,31 @@ fun BarChart(
                     verticalArrangement = Arrangement.Bottom,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height((120 * animatedValues[index].value).dp)
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        barColor,
-                                        barColor.copy(alpha = 0.6f)
+                    Box(contentAlignment = Alignment.BottomCenter) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.6f)
+                                .height((120 * animatedValues[index].value).dp)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            barColor,
+                                            barColor.copy(alpha = 0.6f)
+                                        )
                                     )
                                 )
-                            )
-                    )
+                        )
+                        // Value label anchored at bottom of bar
+                        Text(
+                            text = if (pair.second >= 60f) "${(pair.second / 60f).toInt()}h${(pair.second % 60f).toInt()}m" else "${pair.second.toInt()}m",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = barColor,
+                            maxLines = 1,
+                            modifier = Modifier.offset(y = -( (120 * animatedValues[index].value).dp + 2.dp))
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = pair.first,
@@ -160,7 +176,7 @@ fun BarChart(
 }
 
 /**
- * 2026 折线图 - 用于阅读趋势
+ * 折线图 — 支持触摸显示数据详情
  */
 @Composable
 fun LineChart(
@@ -174,72 +190,206 @@ fun LineChart(
         animationSpec = tween(1200),
         label = "lineChartProgress"
     )
-    
+
     val values = data.map { it.second }
     val maxValue = values.maxOrNull() ?: 1f
     val minValue = values.minOrNull() ?: 0f
     val range = maxValue - minValue
-    
     val surfaceColor = MaterialTheme.colorScheme.surface
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(120.dp)
-    ) {
-        if (values.size < 2) return@Canvas
 
-        val width = size.width
-        val height = size.height
-        val stepX = width / (values.size - 1)
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var chartWidth by remember { mutableStateOf(0f) }
+    var chartHeight by remember { mutableStateOf(0f) }
 
-        val points = values.mapIndexed { index, value ->
-            val x = index * stepX
-            val y = height - ((value - minValue) / range) * height * 0.8f - height * 0.1f
-            Offset(x, y)
+    val points = remember(values, chartWidth, chartHeight, minValue, range) {
+        if (chartWidth <= 0f || chartHeight <= 0f || values.size < 2) emptyList()
+        else {
+            val stepX = chartWidth / (values.size - 1)
+            val effectiveRange = if (range <= 0f) 1f else range
+            values.mapIndexed { index, value ->
+                val x = index * stepX
+                val y = chartHeight - ((value - minValue) / effectiveRange) * chartHeight * 0.8f - chartHeight * 0.1f
+                Offset(x, y)
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth().height(250.dp)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(data) {
+                    detectTapGestures { tapOffset ->
+                        if (points.isEmpty()) return@detectTapGestures
+                        val nearest = points.indices.minByOrNull {
+                            val dx = points[it].x - tapOffset.x
+                            val dy = points[it].y - tapOffset.y
+                            dx * dx + dy * dy
+                        } ?: return@detectTapGestures
+                        val closestPoint = points[nearest]
+                        val dist = kotlin.math.sqrt(
+                            (closestPoint.x - tapOffset.x) * (closestPoint.x - tapOffset.x) +
+                            (closestPoint.y - tapOffset.y) * (closestPoint.y - tapOffset.y)
+                        )
+                        selectedIndex = if (dist < 60f) {
+                            if (selectedIndex == nearest) null else nearest
+                        } else {
+                            null
+                        }
+                    }
+                }
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 40.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+                    .onSizeChanged { chartWidth = it.width.toFloat(); chartHeight = it.height.toFloat() }
+            ) {
+                if (values.size < 2) return@Canvas
+
+                val effectiveRange = if (range <= 0f) 1f else range
+                val drawHeight = size.height
+                val drawWidth = size.width
+
+                // Draw Y-axis reference lines and labels
+                val refValues = listOf(maxValue, (maxValue + minValue) / 2f, minValue)
+                val labelColor = lineColor.copy(alpha = 0.5f)
+                refValues.forEach { refVal ->
+                    val y = drawHeight - ((refVal - minValue) / effectiveRange) * drawHeight * 0.8f - drawHeight * 0.1f
+                    // Dotted reference line
+                    drawLine(
+                        color = lineColor.copy(alpha = 0.1f),
+                        start = Offset(0f, y),
+                        end = Offset(drawWidth, y),
+                        strokeWidth = 1f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                    )
+                }
+
+                val canvasPoints = values.mapIndexed { index, value ->
+                    val x = index * (drawWidth / (values.size - 1))
+                    val y = drawHeight - ((value - minValue) / effectiveRange) * drawHeight * 0.8f - drawHeight * 0.1f
+                    Offset(x, y)
+                }
+
+                val visibleCount = (canvasPoints.size * animatedProgress).toInt()
+                val visiblePoints = canvasPoints.take(visibleCount)
+
+                if (visiblePoints.size >= 2) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(visiblePoints[0].x, visiblePoints[0].y)
+                        for (i in 1 until visiblePoints.size) {
+                            lineTo(visiblePoints[i].x, visiblePoints[i].y)
+                        }
+                    }
+
+                    val fillPath = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(visiblePoints[0].x, drawHeight)
+                        visiblePoints.forEach { point ->
+                            lineTo(point.x, point.y)
+                        }
+                        lineTo(visiblePoints.last().x, drawHeight)
+                        close()
+                    }
+
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(fillColor)
+                    )
+
+                    drawPath(
+                        path = path,
+                        color = lineColor,
+                        style = Stroke(width = 3f, cap = StrokeCap.Round)
+                    )
+
+                    visiblePoints.forEachIndexed { idx, point ->
+                        val isSelected = idx == selectedIndex
+                        if (isSelected) {
+                            drawCircle(
+                                color = lineColor.copy(alpha = 0.25f),
+                                radius = 14f,
+                                center = point
+                            )
+                            drawLine(
+                                color = lineColor.copy(alpha = 0.15f),
+                                start = Offset(point.x, 0f),
+                                end = Offset(point.x, drawHeight),
+                                strokeWidth = 1f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                            )
+                        }
+                        drawCircle(
+                            color = surfaceColor,
+                            radius = if (isSelected) 8f else 5f,
+                            center = point
+                        )
+                        drawCircle(
+                            color = lineColor,
+                            radius = if (isSelected) 5f else 3f,
+                            center = point
+                        )
+                    }
+                }
+            }
+
+            // Y-axis labels (left side)
+            Column(
+                modifier = Modifier.fillMaxHeight().padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("${maxValue.toInt()}", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                Text("${((maxValue + minValue) / 2).toInt()}", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                Text("${minValue.toInt()}", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+            }
+
+            // Tooltip
+            selectedIndex?.let { idx ->
+                if (idx < points.size && points.isNotEmpty()) {
+                    val point = points[idx]
+                    val (label, value) = data[idx]
+                    val tooltipText = "$label  ${value.toInt()}分钟"
+
+                    val xPx = (point.x + 40).toInt()
+                    val yPx = (point.y - 48f + 8f).coerceAtLeast(4f).toInt()
+
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(xPx, yPx) }
+                            .wrapContentSize()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(lineColor)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .align(Alignment.TopStart)
+                    ) {
+                        Text(
+                            text = tooltipText,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
 
-        val visibleCount = (points.size * animatedProgress).toInt()
-        val visiblePoints = points.take(visibleCount)
-
-        if (visiblePoints.size >= 2) {
-            val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(visiblePoints[0].x, visiblePoints[0].y)
-                for (i in 1 until visiblePoints.size) {
-                    lineTo(visiblePoints[i].x, visiblePoints[i].y)
+        // X-axis labels
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 40.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val labelStep = if (data.size <= 7) 1 else data.size / 6
+            data.forEachIndexed { index, (label, _) ->
+                if (index % labelStep == 0 || index == data.size - 1) {
+                    Text(
+                        text = label.takeLast(5),
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        maxLines = 1
+                    )
                 }
-            }
-
-            val fillPath = androidx.compose.ui.graphics.Path().apply {
-                moveTo(visiblePoints[0].x, height)
-                visiblePoints.forEach { point ->
-                    lineTo(point.x, point.y)
-                }
-                lineTo(visiblePoints.last().x, height)
-                close()
-            }
-
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(fillColor)
-            )
-
-            drawPath(
-                path = path,
-                color = lineColor,
-                style = Stroke(width = 3f, cap = StrokeCap.Round)
-            )
-
-            visiblePoints.forEach { point ->
-                drawCircle(
-                    color = surfaceColor,
-                    radius = 6f,
-                    center = point
-                )
-                drawCircle(
-                    color = lineColor,
-                    radius = 4f,
-                    center = point
-                )
             }
         }
     }
@@ -348,7 +498,13 @@ fun PieChart(
                             .clip(RoundedCornerShape(2.dp))
                             .background(colors[index % colors.size])
                     )
-                    Text("$label ($pct%)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(
+                        text = if (value >= 60f) "$label  ${(value/60f).toInt()}h${(value%60f).toInt().coerceAtLeast(0)}m ($pct%)"
+                               else "$label  ${value.toInt()}m ($pct%)",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -439,11 +595,11 @@ fun ReadingHeatmap(
                             week.forEach { (_, minutes) ->
                                 val intensity = if (maxMinutes > 0f) (minutes / maxMinutes).coerceIn(0f, 1f) else 0f
                                 val color = when {
-                                    minutes <= 0f -> Color(0xFFEBEDF0)
-                                    intensity < 0.25f -> Color(0xFF9BE9A8)
-                                    intensity < 0.50f -> Color(0xFF40C463)
-                                    intensity < 0.75f -> Color(0xFF30A14E)
-                                    else -> Color(0xFF216E39)
+                                    minutes <= 0f -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                    intensity < 0.25f -> accentColor.copy(alpha = 0.25f)
+                                    intensity < 0.50f -> accentColor.copy(alpha = 0.50f)
+                                    intensity < 0.75f -> accentColor.copy(alpha = 0.75f)
+                                    else -> accentColor
                                 }
                                 Box(
                                     Modifier
@@ -468,12 +624,12 @@ fun ReadingHeatmap(
             ) {
                 Text("少", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 Spacer(Modifier.width(4.dp))
-                listOf(0xFF9BE9A8, 0xFF40C463, 0xFF30A14E, 0xFF216E39).forEach { colorHex ->
+                listOf(0.25f, 0.50f, 0.75f, 1f).forEach { alpha ->
                     Box(
                         Modifier
                             .size(12.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Color(colorHex.toInt()))
+                            .background(accentColor.copy(alpha = alpha))
                     )
                     Spacer(Modifier.width(3.dp))
                 }

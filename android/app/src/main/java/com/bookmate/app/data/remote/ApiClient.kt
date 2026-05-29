@@ -54,11 +54,11 @@ object ApiClient {
             val cached = cachedApi
             if (cached != null && cachedBaseUrl == url) return cached
             synchronized(this) {
-                if (cachedBaseUrl != url || cachedApi == null) {
-                    cachedBaseUrl = url
-                    cachedApi = createApi(url)
+                if (cachedBaseUrl == url) {
+                    cachedApi?.let { return it }
                 }
-                return cachedApi!!
+                cachedBaseUrl = url
+                return createApi(url).also { cachedApi = it }
             }
         }
 }

@@ -1,6 +1,7 @@
 package com.bookmate.app.data.remote
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import okhttp3.*
@@ -25,8 +26,11 @@ object WebSocketManager {
     val buddyProgressEvents: SharedFlow<Map<String, Any?>> = _buddyProgressEvents
 
     private var notificationReconnectAttempt = 0
+    private var notificationReconnectJob: Job? = null
+    private val maxReconnectAttempts = 10
 
     fun connectNotifications(userId: Long, baseUrl: String) {
+        notificationReconnectJob?.cancel()
         disconnectNotifications()
         val token = ApiClient.authToken ?: ""
         val wsUrl = baseUrl
@@ -51,8 +55,9 @@ object WebSocketManager {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 notificationReconnectAttempt++
+                if (notificationReconnectAttempt > maxReconnectAttempts) return
                 val delayMs = (1000L * notificationReconnectAttempt).coerceAtMost(30_000L)
-                scope.launch {
+                notificationReconnectJob = scope.launch {
                     delay(delayMs)
                     connectNotifications(userId, baseUrl)
                 }
@@ -63,9 +68,11 @@ object WebSocketManager {
     }
 
     private val buddyReconnectAttempts = mutableMapOf<String, Int>()
+    private val buddyReconnectJobs = mutableMapOf<String, Job>()
 
     fun connectBuddyRead(bookId: Long, userId: Long, baseUrl: String) {
         val key = "$bookId:$userId"
+        buddyReconnectJobs[key]?.cancel()
         disconnectBuddyRead(bookId, userId)
         val token = ApiClient.authToken ?: ""
 
@@ -91,9 +98,10 @@ object WebSocketManager {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 val attempt = (buddyReconnectAttempts[key] ?: 0) + 1
+                if (attempt > maxReconnectAttempts) return
                 buddyReconnectAttempts[key] = attempt
                 val delayMs = (1000L * attempt).coerceAtMost(30_000L)
-                scope.launch {
+                buddyReconnectJobs[key] = scope.launch {
                     delay(delayMs)
                     connectBuddyRead(bookId, userId, baseUrl)
                 }

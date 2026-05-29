@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,11 +55,7 @@ fun ForgotPasswordScreen(
     onBack: () -> Unit,
     loading: Boolean,
     message: String?,
-    captcha: com.bookmate.app.data.model.CaptchaChallengeDto?,
-    captchaLoading: Boolean,
-    captchaError: String?,
-    onRefreshCaptcha: () -> Unit,
-    onSubmit: (username: String, account: String, newPassword: String, captchaId: String, captchaToken: String, captchaCode: String) -> Unit,
+    onSubmit: (username: String, account: String, newPassword: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     AuthCardScreen(
@@ -68,12 +66,8 @@ fun ForgotPasswordScreen(
         fields = listOf("用户名", "账号", "新密码"),
         loading = loading,
         message = message,
-        captcha = captcha,
-        captchaLoading = captchaLoading,
-        captchaError = captchaError,
-        onRefreshCaptcha = onRefreshCaptcha,
-        onSubmit = { values, captchaId, captchaToken, captchaCode ->
-            onSubmit(values.getOrNull(0).orEmpty(), values.getOrNull(1).orEmpty(), values.getOrNull(2).orEmpty(), captchaId, captchaToken, captchaCode)
+        onSubmit = { values ->
+            onSubmit(values.getOrNull(0).orEmpty(), values.getOrNull(1).orEmpty(), values.getOrNull(2).orEmpty())
         }
     )
 }
@@ -83,15 +77,11 @@ fun RegisterScreen(
     onBack: () -> Unit,
     loading: Boolean,
     message: String?,
-    captcha: com.bookmate.app.data.model.CaptchaChallengeDto?,
-    captchaLoading: Boolean,
-    captchaError: String?,
-    onRefreshCaptcha: () -> Unit,
-    onSubmit: (username: String, account: String, password: String, captchaId: String, captchaToken: String, captchaCode: String) -> Unit,
+    onSubmit: (username: String, account: String, password: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val validationErrorState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    
+
     AuthCardScreen(
         title = "开启阅读之旅",
         subtitle = "加入书友会，与千万书友共同探索文学之美",
@@ -100,11 +90,7 @@ fun RegisterScreen(
         fields = listOf("用户名", "账号", "密码", "确认密码"),
         loading = loading,
         message = validationErrorState.value ?: message,
-        captcha = captcha,
-        captchaLoading = captchaLoading,
-        captchaError = captchaError,
-        onRefreshCaptcha = onRefreshCaptcha,
-        onSubmit = { values, captchaId, captchaToken, captchaCode ->
+        onSubmit = { values ->
             validationErrorState.value = null
             val username = values.getOrNull(0).orEmpty()
             val account = values.getOrNull(1).orEmpty()
@@ -135,8 +121,8 @@ fun RegisterScreen(
                 validationErrorState.value = "两次输入的密码不一致"
                 return@AuthCardScreen
             }
-            
-            onSubmit(username, account, password, captchaId, captchaToken, captchaCode)
+
+            onSubmit(username, account, password)
         }
     )
 }
@@ -150,16 +136,9 @@ private fun AuthCardScreen(
     fields: List<String>,
     loading: Boolean,
     message: String?,
-    captcha: com.bookmate.app.data.model.CaptchaChallengeDto?,
-    captchaLoading: Boolean,
-    captchaError: String?,
-    onRefreshCaptcha: () -> Unit,
-    onSubmit: (List<String>, String, String, String) -> Unit
+    onSubmit: (List<String>) -> Unit
 ) {
     val values = fields.map { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") } }
-    val captchaCode = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    val captchaId = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(captcha?.captchaId.orEmpty()) }
-    val captchaToken = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(captcha?.captchaToken.orEmpty()) }
     Column(
         Modifier
             .fillMaxSize()
@@ -173,7 +152,7 @@ private fun AuthCardScreen(
 
         Text(
             title,
-            fontFamily = FontFamily.Serif,
+            fontFamily = FontFamily.Default,
             fontWeight = FontWeight.Bold,
             fontSize = 32.sp,
             color = MaterialTheme.colorScheme.onSurface
@@ -205,40 +184,13 @@ private fun AuthCardScreen(
                     )
                 }
 
-                LaunchedEffect(captcha?.captchaId) {
-                    captchaId.value = captcha?.captchaId.orEmpty()
-                    captchaToken.value = captcha?.captchaToken.orEmpty()
-                    captchaCode.value = ""
-                }
-
-                if (captcha != null) {
-                    SliderCaptcha(
-                        captcha = captcha,
-                        captchaCode = captchaCode.value,
-                        onCaptchaCodeChange = { captchaCode.value = it },
-                        onRefreshCaptcha = onRefreshCaptcha,
-                        captchaLoading = captchaLoading,
-                        captchaError = captchaError,
-                        onCaptchaVerified = { offset ->
-                            captchaId.value = captcha.captchaId
-                            captchaToken.value = captcha.captchaToken
-                            captchaCode.value = offset.toInt().toString()
-                        }
-                    )
-                    Spacer(Modifier.height(4.dp))
-                } else if (captchaLoading) {
-                    Text("验证码加载中...", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    TextButton(onClick = onRefreshCaptcha) { Text("点击加载验证码") }
-                }
-
                 if (!message.isNullOrBlank()) {
                     Text(message, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
 
                 Button(
-                    onClick = { onSubmit(values.map { it.value.trim() }, captchaId.value, captchaToken.value, captchaCode.value.trim()) },
-                    enabled = !loading && captchaId.value.isNotBlank() && captchaToken.value.isNotBlank() && captchaCode.value.isNotBlank(),
+                    onClick = { onSubmit(values.map { it.value.trim() }) },
+                    enabled = !loading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
@@ -325,41 +277,61 @@ fun MyPostsScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     ) {
         TopAppBar(
-            title = { Text("我的发布", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            title = { Text("我的发布", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
+            navigationIcon = {
+                IconButton(onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatMini(posts.size.toString(), "总发布")
-            StatMini(posts.sumOf { it.likes }.toString(), "收获赞")
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+            ) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(posts.size.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Default)
+                    Text("总发布", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f))
+            ) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(posts.sumOf { it.likes }.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary, fontFamily = FontFamily.Default)
+                    Text("收获赞", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
 
-        tip.value?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
+        Spacer(Modifier.height(12.dp))
+
+        tip.value?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp)) }
 
         if (posts.isEmpty()) {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(40.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.DynamicFeed, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
-                        Spacer(Modifier.height(12.dp))
-                        Text("还没有发布任何内容", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                    }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.DynamicFeed, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f), modifier = Modifier.size(56.dp))
+                    Text("还没有发布任何内容\n去社区分享你的阅读见解吧", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 14.sp, lineHeight = 22.sp)
                 }
             }
         } else {
-            posts.forEachIndexed { idx, post ->
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                posts.forEachIndexed { idx, post ->
                 when (idx % 3) {
                     0 -> PostImageCard(post.content, post.createdAt, onDelete = {
                         scope.launch {
@@ -396,49 +368,98 @@ fun MyPostsScreen(
                     }, onEdit = { beginEdit(idx) })
                 }
             }
+            }
         }
     }
 }
 
 @Composable
 private fun PostImageCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 22.sp)
-            Box(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-            ActionRow(onDelete = onDelete, onEdit = onEdit)
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 26.sp, fontSize = 16.sp, fontFamily = FontFamily.Default, letterSpacing = 0.2.sp)
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(
+                Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)))
+            ))
+            Spacer(Modifier.height(8.dp))
+            ActionRow(onDelete, onEdit)
         }
     }
 }
 
 @Composable
 private fun PostQuoteCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 24.sp, fontStyle = FontStyle.Italic, fontSize = 20.sp)
-            ActionRow(onDelete = onDelete, onEdit = onEdit)
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(MaterialTheme.colorScheme.secondary))
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.FormatQuote, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 28.sp, fontStyle = FontStyle.Italic, fontSize = 20.sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Default, letterSpacing = 0.3.sp)
+                Spacer(Modifier.height(8.dp))
+                ActionRow(onDelete, onEdit)
+            }
         }
     }
 }
 
 @Composable
 private fun PostTextCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 22.sp)
-            ActionRow(onDelete = onDelete, onEdit = onEdit)
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Outlined.Article, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 26.sp, fontSize = 16.sp, fontFamily = FontFamily.Default, letterSpacing = 0.2.sp)
+            Spacer(Modifier.height(8.dp))
+            ActionRow(onDelete, onEdit)
         }
     }
 }
 
 @Composable
 private fun ActionRow(onDelete: () -> Unit, onEdit: () -> Unit) {
-    Row {
-        TextButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, null); Spacer(Modifier.width(4.dp)); Text("编辑") }
-        TextButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, null); Spacer(Modifier.width(4.dp)); Text("删除", color = MaterialTheme.colorScheme.error) }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = onEdit) {
+            Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("编辑", fontSize = 13.sp)
+        }
+        TextButton(onClick = onDelete) {
+            Icon(Icons.Outlined.Delete, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("删除", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
     }
 }
 
@@ -467,6 +488,7 @@ fun FavoritesScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingHistoryScreen(
     onBack: () -> Unit,
@@ -478,18 +500,182 @@ fun ReadingHistoryScreen(
     val itemsState = androidx.compose.runtime.produceState(initialValue = emptyList<com.bookmate.app.data.model.ReadingHistoryDto>()) {
         value = loadItems()
     }
-    val items = androidx.compose.runtime.remember(itemsState.value) { itemsState.value.toMutableList() }
-    ProfileSubScreen(
-        title = "阅读历史",
-        entries = items.map { it.id to "《${it.title}》· ${it.progress}" },
-        onBack = onBack,
-        onDelete = { id -> onDelete(id) },
-        onEdit = { id, title, extra -> onEdit(id, title, extra) },
-        statTotalLabel = "历史记录",
-        statTotalValue = items.size.toString(),
-        statSecondaryLabel = "近7天阅读",
-        statSecondaryValue = items.take(7).size.toString()
-    )
+    val items = remember { androidx.compose.runtime.mutableStateListOf<com.bookmate.app.data.model.ReadingHistoryDto>() }
+    LaunchedEffect(itemsState.value) {
+        items.clear()
+        items.addAll(itemsState.value)
+    }
+    val scope = rememberCoroutineScope()
+    val tip = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val editing = remember { androidx.compose.runtime.mutableStateOf<Pair<Int, com.bookmate.app.data.model.ReadingHistoryDto>?>(null) }
+    val editTitle = remember { androidx.compose.runtime.mutableStateOf("") }
+    val editProgress = remember { androidx.compose.runtime.mutableStateOf("") }
+
+    editing.value?.let { (_, item) ->
+        AlertDialog(
+            onDismissRequest = { editing.value = null },
+            title = { Text("编辑阅读记录") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = editTitle.value,
+                        onValueChange = { editTitle.value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("书名") }
+                    )
+                    OutlinedTextField(
+                        value = editProgress.value,
+                        onValueChange = { editProgress.value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("进度") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val newTitle = editTitle.value.trim()
+                    val newProgress = editProgress.value.trim()
+                    if (newTitle.isNotBlank()) {
+                        scope.launch {
+                            val ok = onEdit(item.id, newTitle, newProgress.ifBlank { item.progress })
+                            if (ok) tip.value = "已更新" else tip.value = "更新失败"
+                        }
+                    }
+                    editing.value = null
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { editing.value = null }) { Text("取消") } }
+        )
+    }
+
+    Column(
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    ) {
+        TopAppBar(
+            title = { Text("阅读历史", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
+            navigationIcon = {
+                IconButton(onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+            ) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(items.size.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Default)
+                    Text("历史记录", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f))
+            ) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val weekly = items.take(7).size
+                    Text(weekly.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary, fontFamily = FontFamily.Default)
+                    Text("近7天阅读", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        tip.value?.let {
+            Text(it, modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+        }
+
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f), modifier = Modifier.size(56.dp))
+                    Text("还没有阅读记录\n开始阅读后会自动记录", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 14.sp, lineHeight = 22.sp)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(items.size) { idx ->
+                    val item = items[idx]
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text("《${item.title}》", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(item.progress, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                    }
+                                }
+                                Text(
+                                    "阅读记录",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    fontFamily = FontFamily.Default
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    editing.value = idx to item
+                                    editTitle.value = item.title
+                                    editProgress.value = item.progress
+                                }) {
+                                    Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("编辑", fontSize = 13.sp)
+                                }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val ok = onDelete(item.id)
+                                        if (ok) {
+                                            items.removeAt(idx)
+                                            tip.value = "删除成功"
+                                        } else {
+                                            tip.value = "删除失败"
+                                        }
+                                    }
+                                }) {
+                                    Icon(Icons.Outlined.Delete, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("删除", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -588,7 +774,7 @@ private fun ProfileSubScreen(
             title = {
                 Text(
                     title,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 22.sp
@@ -648,139 +834,6 @@ private fun ProfileSubScreen(
 }
 
 @Composable
-fun SliderCaptcha(
-    captcha: com.bookmate.app.data.model.CaptchaChallengeDto,
-    captchaCode: String,
-    onCaptchaCodeChange: (String) -> Unit,
-    onRefreshCaptcha: () -> Unit,
-    captchaLoading: Boolean,
-    captchaError: String?,
-    onCaptchaVerified: (Float) -> Unit
-) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val serverProgress = remember(captcha.captchaId) { androidx.compose.runtime.mutableStateOf(0f) }
-    val verified = remember(captcha.captchaId) { androidx.compose.runtime.mutableStateOf(false) }
-    val maxOffset = (captcha.backgroundWidth - captcha.sliderSize).toFloat() // 268 in server px
-    val displayProgress = if (maxOffset <= 0f) 0f else (serverProgress.value / maxOffset).coerceIn(0f, 1f)
-    var trackWidthPx by remember(captcha.captchaId) { androidx.compose.runtime.mutableStateOf(1f) }
-    // Scale: how many display pixels equal one server pixel
-    val scale = if (trackWidthPx > 1f) trackWidthPx / captcha.backgroundWidth.toFloat() else 1f
-    val thumbOffsetPx = serverProgress.value * scale
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("滑块验证码", style = MaterialTheme.typography.labelMedium)
-                TextButton(onClick = {
-                    serverProgress.value = 0f
-                    verified.value = false
-                    onCaptchaCodeChange("")
-                    onRefreshCaptcha()
-                }, enabled = !captchaLoading) { Text("刷新") }
-            }
-            if (captchaLoading) {
-                Text("验证码加载中...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                return@Column
-            }
-            captchaError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(captcha.backgroundHeight.dp * 0.75f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-            ) {
-                val bgBitmap = remember(captcha.backgroundBase64) { decodeBase64Bitmap(captcha.backgroundBase64) }
-                if (bgBitmap != null) {
-                    Image(bitmap = bgBitmap, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillWidth)
-                }
-                if (captcha.sliderBase64.isNotBlank()) {
-                    val sliderBitmap = remember(captcha.sliderBase64) { decodeBase64Bitmap(captcha.sliderBase64) }
-                    if (sliderBitmap != null) {
-                        val sliderImgWidthPx = captcha.sliderSize * scale
-                        val sliderImgX = captcha.sliderX * scale
-                        val sliderImgY = captcha.sliderY * scale
-                        Image(
-                            bitmap = sliderBitmap,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .offset { androidx.compose.ui.unit.IntOffset(sliderImgX.toInt(), sliderImgY.toInt()) }
-                                .size(with(density) { sliderImgWidthPx.toDp() })
-                        )
-                    }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .onSizeChanged { size -> trackWidthPx = size.width.toFloat() }
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), RoundedCornerShape(999.dp))
-                        .pointerInput(captcha.captchaId) {
-                            detectDragGestures(
-                                onDragStart = { verified.value = false },
-                                onDragEnd = {
-                                    if (kotlin.math.abs(serverProgress.value - captcha.sliderX.toFloat()) <= 6f) {
-                                        verified.value = true
-                                        val code = serverProgress.value.coerceIn(0f, maxOffset).toInt()
-                                        onCaptchaCodeChange(code.toString())
-                                        onCaptchaVerified(serverProgress.value.coerceIn(0f, maxOffset))
-                                    } else {
-                                        serverProgress.value = 0f
-                                        onCaptchaCodeChange("")
-                                    }
-                                }
-                            ) { change, dragAmount ->
-                                if (verified.value) return@detectDragGestures
-                                change.consume()
-                                val deltaServer = dragAmount.x / scale
-                                val next = (serverProgress.value + deltaServer).coerceIn(0f, maxOffset)
-                                serverProgress.value = next
-                                onCaptchaCodeChange(next.toInt().toString())
-                            }
-                        },
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Box(
-                        Modifier
-                            .offset { androidx.compose.ui.unit.IntOffset(thumbOffsetPx.toInt(), 0) }
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (verified.value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.ArrowForward, null, tint = if (verified.value) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                    Text(
-                        if (verified.value) "验证成功" else "按住拖动滑块完成验证",
-                        modifier = Modifier.align(Alignment.Center),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { displayProgress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-private fun decodeBase64Bitmap(base64: String): ImageBitmap? {
-    return runCatching {
-        val bytes = Base64.decode(base64, Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-    }.getOrNull()
-}
-
-@Composable
 private fun StatMini(value: String, label: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
@@ -789,7 +842,7 @@ private fun StatMini(value: String, label: String, modifier: Modifier = Modifier
     ) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, fontFamily = FontFamily.Serif, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(value, fontFamily = FontFamily.Default, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -855,7 +908,7 @@ fun CreatePostScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("取消") }
-            Text("发布动态", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+            Text("发布动态", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold)
             Button(
                 onClick = {
                     if (isUploading.value) {
@@ -1092,7 +1145,7 @@ fun CommunityCategoryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TopAppBar(
-            title = { Text("社区", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("社区", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
@@ -1163,7 +1216,7 @@ fun CommunityCategoryScreen(
                             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.13f))) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(post.authorName ?: "精选作者", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(post.content.take(100), fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                                    Text(post.content.take(100), fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                                     Text("${post.likes} 人点赞 · ${post.comments} 条评论", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                 }
                             }
@@ -1187,10 +1240,10 @@ private fun RecommendBody(aiContent: String? = null, onOpenList: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("AI 深度解析 · 晨间灵感", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             if (aiContent != null) {
-                Text(aiContent.take(30), fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+                Text(aiContent.take(30), fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
                 Text(aiContent.take(100), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text("AI 正在为你分析阅读偏好...", fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+                Text("AI 正在为你分析阅读偏好...", fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
                 Text("基于你的阅读历史，生成个性化推荐书单", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Button(onClick = onOpenList, shape = RoundedCornerShape(999.dp)) { Text("查看完整书单") }

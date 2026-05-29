@@ -17,41 +17,19 @@ data class UserDto(
     val role: String? = null
 )
 
-data class CaptchaChallengeDto(
-    val captchaId: String,
-    val captchaToken: String,
-    val backgroundBase64: String,
-    val sliderBase64: String,
-    val sliderX: Int,
-    val sliderY: Int,
-    val sliderSize: Int,
-    val backgroundWidth: Int,
-    val backgroundHeight: Int,
-    val expiresInSeconds: Long
-)
-
 data class LoginRequest(
     val account: String,
-    val password: String,
-    val captchaId: String,
-    val captchaToken: String,
-    val captchaCode: String
+    val password: String
 )
 
 data class RegisterRequest(
     val username: String,
     val account: String,
-    val password: String,
-    val captchaId: String,
-    val captchaToken: String,
-    val captchaCode: String
+    val password: String
 )
 
 data class ForgotPasswordRequest(
     val username: String,
     val account: String,
-    val newPassword: String,
-    val captchaId: String,
-    val captchaToken: String,
-    val captchaCode: String
+    val newPassword: String
 )

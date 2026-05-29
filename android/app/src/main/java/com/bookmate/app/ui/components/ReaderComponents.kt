@@ -220,8 +220,6 @@ fun ReaderSettingsPanel(
     onFontSizeChanged: (Float) -> Unit,
     currentLineHeight: Float,
     onLineHeightChanged: (Float) -> Unit,
-    useSansSerif: Boolean = false,
-    onFontFamilyChanged: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -254,26 +252,6 @@ fun ReaderSettingsPanel(
                 selectedTheme = currentTheme,
                 onThemeSelected = onThemeSelected
             )
-
-            // Font family toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("字体风格", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(
-                        if (useSansSerif) "无衬线体（黑体）" else "衬线体（宋体）",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = useSansSerif,
-                    onCheckedChange = onFontFamilyChanged
-                )
-            }
 
             FontSizeSlider(
                 currentSize = currentFontSize,

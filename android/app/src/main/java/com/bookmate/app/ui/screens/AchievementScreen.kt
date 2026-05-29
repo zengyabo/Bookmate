@@ -110,7 +110,7 @@ fun AchievementScreen(
     // Share achievement dialog
     if (shareAchievement != null) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        val ach = shareAchievement!!
+        val ach = shareAchievement ?: return
         AlertDialog(
             onDismissRequest = { shareAchievement = null },
             title = { Text("分享成就") },
@@ -128,7 +128,7 @@ fun AchievementScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val shareText = "我在 Bookmate 解锁了成就「${ach.name}」！${ach.description}\n\n已读 ${totalBooks} 本书，阅读 ${totalMinutes/60}h${totalMinutes%60}m。\n以书会友，来找我一起读书吧！\nbookmate://"
+                    val shareText = "我在 Bookmate 解锁了成就「${ach.name}」！${ach.description}\n\n已读 ${totalBooks} 本书，阅读 ${totalMinutes/60}h${totalMinutes%60}m。\n以书会友，来找我一起读书吧！\nhttp://[REDACTED-SERVER-IP]:8080/"
                     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(android.content.Intent.EXTRA_TEXT, shareText)

@@ -41,18 +41,20 @@ class AiViewModel(
 
             val history = current.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
             val streamResult = try {
-                withTimeout(60_000L) {
+                withTimeout(600_000L) {
                     withContext(Dispatchers.IO) {
-                        repository.chatStream(text, history) { delta ->
-                            viewModelScope.launch {
-                                val msgs = _uiState.value.messages.toMutableList()
-                                val idx = msgs.lastIndex
-                                if (idx >= 0 && msgs[idx].role == "assistant") {
-                                    msgs[idx] = msgs[idx].copy(text = msgs[idx].text + delta)
-                                    _uiState.value = _uiState.value.copy(messages = msgs)
-                                }
+                        val fullText = StringBuilder()
+                        val result = repository.chatStream(text, history) { delta ->
+                            fullText.append(delta)
+                            val currentText = fullText.toString()
+                            val msgs = _uiState.value.messages.toMutableList()
+                            val idx = msgs.lastIndex
+                            if (idx >= 0 && msgs[idx].role == "assistant") {
+                                msgs[idx] = msgs[idx].copy(text = currentText)
+                                _uiState.value = _uiState.value.copy(messages = msgs)
                             }
                         }
+                        result
                     }
                 }
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) {

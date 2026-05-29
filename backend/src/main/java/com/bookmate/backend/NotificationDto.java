@@ -8,6 +8,8 @@ public record NotificationDto(
         String type,
         String content,
         Long fromUserId,
+        String fromUserName,
+        String fromUserAvatar,
         String relatedType,
         Long relatedId,
         LocalDateTime createdAt,

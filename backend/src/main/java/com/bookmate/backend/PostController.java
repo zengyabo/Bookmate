@@ -202,7 +202,13 @@ public class PostController {
 
         PostEntity post = new PostEntity();
         post.setUserId(req.userId());
-        post.setAuthorName(req.authorName() == null || req.authorName().isBlank() ? "Bookmate 用户" : req.authorName());
+        String authorName = req.authorName();
+        if (authorName == null || authorName.isBlank()) {
+            authorName = userRepository.findById(req.userId())
+                .map(UserEntity::getUsername)
+                .orElse("书友");
+        }
+        post.setAuthorName(authorName);
         post.setBookId(req.bookId());
         post.setContent(filterResult.filteredText());
         post.setAiSummary("");
@@ -374,9 +380,9 @@ public class PostController {
         if (!authUserId.equals(userId)) {
             return ApiResponse.fail("暂无操作权限");
         }
-        String authorName = req == null || req.authorName() == null || req.authorName().isBlank()
-                ? "Bookmate 用户"
-                : req.authorName().trim();
+        String authorName = req != null && req.authorName() != null && !req.authorName().isBlank()
+                ? req.authorName().trim()
+                : userRepository.findById(userId).map(UserEntity::getUsername).orElse("书友");
 
         var filterResult = sensitiveWordFilter.filterAndAudit(content, userId, "comment", id);
         if (filterResult.flagged() && filterResult.filteredText() == null) {

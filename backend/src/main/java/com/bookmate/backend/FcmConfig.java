@@ -7,10 +7,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 
 import jakarta.annotation.PostConstruct;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -28,12 +31,11 @@ public class FcmConfig {
             log.warn("FCM service-account-file not configured — push notifications disabled");
             return;
         }
-        Path path = Path.of(serviceAccountFile);
-        if (!Files.exists(path)) {
-            log.warn("FCM service-account-file not found at {} — push notifications disabled", serviceAccountFile);
-            return;
-        }
-        try (FileInputStream stream = new FileInputStream(serviceAccountFile)) {
+        try (InputStream stream = openServiceAccountStream()) {
+            if (stream == null) {
+                log.warn("FCM service-account-file not found at {} — push notifications disabled", serviceAccountFile);
+                return;
+            }
             FirebaseOptions options = FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(stream))
                     .build();
@@ -44,5 +46,17 @@ public class FcmConfig {
         } catch (IOException e) {
             log.error("Failed to initialize FirebaseApp: {}", e.getMessage());
         }
+    }
+
+    private InputStream openServiceAccountStream() throws IOException {
+        if (serviceAccountFile.startsWith("classpath:")) {
+            String classpathPath = serviceAccountFile.substring("classpath:".length());
+            Resource resource = new ClassPathResource(classpathPath);
+            if (resource.exists()) return resource.getInputStream();
+            return null;
+        }
+        Path path = Path.of(serviceAccountFile);
+        if (!Files.exists(path)) return null;
+        return new FileInputStream(serviceAccountFile);
     }
 }

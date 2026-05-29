@@ -11,11 +11,14 @@ public class NotificationController {
 
     private final NotificationRepository notificationRepository;
     private final FcmService fcmService;
+    private final UserRepository userRepository;
 
     public NotificationController(NotificationRepository notificationRepository,
-                                  FcmService fcmService) {
+                                  FcmService fcmService,
+                                  UserRepository userRepository) {
         this.notificationRepository = notificationRepository;
         this.fcmService = fcmService;
+        this.userRepository = userRepository;
     }
 
     private Long getAuthenticatedUserId(HttpServletRequest request) {
@@ -99,12 +102,23 @@ public class NotificationController {
     }
 
     private NotificationDto toDto(NotificationEntity entity) {
+        String fromUserName = null;
+        String fromUserAvatar = null;
+        if (entity.getFromUserId() != null) {
+            var fromUser = userRepository.findById(entity.getFromUserId());
+            if (fromUser.isPresent()) {
+                fromUserName = fromUser.get().getUsername();
+                fromUserAvatar = fromUser.get().getAvatarUrl();
+            }
+        }
         return new NotificationDto(
                 entity.getId(),
                 entity.getUserId(),
                 entity.getType(),
                 entity.getContent(),
                 entity.getFromUserId(),
+                fromUserName,
+                fromUserAvatar,
                 entity.getRelatedType(),
                 entity.getRelatedId(),
                 entity.getCreatedAt(),

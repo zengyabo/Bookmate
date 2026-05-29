@@ -26,6 +26,7 @@ import com.bookmate.app.data.model.BookDetailUi
 import com.bookmate.app.ui.components.*
 import com.bookmate.app.ui.components.CardElevation
 import com.bookmate.app.ui.theme.AppGradients
+import com.bookmate.app.ui.theme.CategoryThemed
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,12 +45,16 @@ fun DetailScreen(
     onBuddyRead: () -> Unit = {},
     reviews: List<com.bookmate.app.data.remote.ReviewDto> = emptyList(),
     reviewStats: com.bookmate.app.data.remote.ReviewStats? = null,
+    onRegenerateSummary: () -> Unit = {},
+    aiSummaryLoading: Boolean = false,
+    onGenerateReview: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var aiSummaryExpanded by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showReviewExpanded by remember { mutableStateOf(false) }
 
+    CategoryThemed(category = detail.category) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopAppBar(
             title = { Text("书友", style = MaterialTheme.typography.headlineLarge) },
@@ -84,7 +89,7 @@ fun DetailScreen(
                         fontWeight = FontWeight.Bold,
                         lineHeight = 38.sp
                     )
-                    Text("作者：${detail.author}", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic)
+                    Text("作者：${detail.author}", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontFamily = FontFamily.Default, fontStyle = FontStyle.Italic)
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (detail.category.isNotBlank()) {
@@ -261,6 +266,17 @@ fun DetailScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
+                    IconButton(onClick = onRegenerateSummary, enabled = !aiSummaryLoading) {
+                        if (aiSummaryLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(Icons.Outlined.Refresh, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 Text(
                     detail.aiSummary,
@@ -360,6 +376,7 @@ fun DetailScreen(
 
         Spacer(Modifier.height(20.dp))
     }
+    } // CategoryThemed
 
     if (showMoreMenu) {
         AlertDialog(
@@ -401,7 +418,7 @@ fun DetailScreen(
 @Composable
 private fun MetaItem(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text(value, fontFamily = FontFamily.Default, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
     }
 }

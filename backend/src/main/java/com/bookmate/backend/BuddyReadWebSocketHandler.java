@@ -12,13 +12,14 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class BuddyReadWebSocketHandler extends TextWebSocketHandler {
 
     private final ConcurrentHashMap<String, List<WebSocketSession>> sessions = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<WebSocketSession, String> sessionKeyMap = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final JwtUtil jwtUtil;
 
@@ -31,7 +32,9 @@ public class BuddyReadWebSocketHandler extends TextWebSocketHandler {
         String bookId = getParam(session, "bookId");
         Long userId = getAuthenticatedUserId(session);
         if (bookId != null && userId != null) {
-            sessions.computeIfAbsent(bookId + ":" + userId, k -> new CopyOnWriteArrayList<>()).add(session);
+            String key = bookId + ":" + userId;
+            sessions.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(session);
+            sessionKeyMap.put(session, key);
         } else {
             try { session.close(CloseStatus.POLICY_VIOLATION); } catch (IOException ignored) {}
         }
@@ -40,10 +43,15 @@ public class BuddyReadWebSocketHandler extends TextWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
         try {
+            // Use the authenticated userId from session, not from message payload
+            String sessionKey = sessionKeyMap.get(session);
+            if (sessionKey == null) return;
+            String[] parts = sessionKey.split(":", 2);
+            long bookId = Long.parseLong(parts[0]);
+            long userId = Long.parseLong(parts[1]);
+
             @SuppressWarnings("unchecked")
             Map<String, Object> data = objectMapper.readValue(message.getPayload(), Map.class);
-            long bookId = ((Number) data.get("bookId")).longValue();
-            long userId = ((Number) data.get("userId")).longValue();
             int progress = ((Number) data.getOrDefault("progress", 0)).intValue();
             int currentPage = ((Number) data.getOrDefault("currentPage", 0)).intValue();
             sendProgressUpdate(bookId, userId, progress, currentPage);
@@ -54,8 +62,16 @@ public class BuddyReadWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        sessions.values().forEach(list -> list.remove(session));
-        sessions.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+        String key = sessionKeyMap.remove(session);
+        if (key != null) {
+            List<WebSocketSession> list = sessions.get(key);
+            if (list != null) {
+                list.remove(session);
+                if (list.isEmpty()) {
+                    sessions.remove(key);
+                }
+            }
+        }
     }
 
     public void sendProgressUpdate(long bookId, long senderUserId, int progress, int currentPage) {

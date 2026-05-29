@@ -33,6 +33,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/*").permitAll()
                         .requestMatchers("/ws/**").permitAll()
+                        // Deep link redirect endpoints — public
+                        .requestMatchers(HttpMethod.GET, "/post/**", "/book/**").permitAll()
+                        // Book battles read — public for easier access
+                        .requestMatchers(HttpMethod.GET, "/api/battles/**").permitAll()
                         // Admin endpoints — require ADMIN role (enforced by Spring Security)
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // All other requests require authentication

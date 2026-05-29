@@ -29,6 +29,7 @@ fun FollowListScreen(
     userId: Long,
     onBack: () -> Unit,
     onUserClick: (Long) -> Unit = {},
+    onMessageClick: (Long, String) -> Unit = { _, _ -> },
     loadFollowing: suspend (Long) -> List<UserDto>,
     loadFollowers: suspend (Long) -> List<UserDto>
 ) {
@@ -116,10 +117,27 @@ fun FollowListScreen(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(user.username, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(user.username, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                                    Text(
+                                        "ID: ${user.id}",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                }
                                 if (!user.bio.isNullOrBlank()) {
                                     Text(user.bio, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                 }
+                            }
+                            IconButton(
+                                onClick = { onMessageClick(user.id, user.username) },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Chat, null,
+                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                             Icon(
                                 Icons.Outlined.ChevronRight, null,

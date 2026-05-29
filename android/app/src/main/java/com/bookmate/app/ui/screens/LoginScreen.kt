@@ -1,35 +1,27 @@
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bookmate.app.ui.components.*
+import com.bookmate.app.ui.components.GradientButton
+import com.bookmate.app.ui.components.GradientText
 import com.bookmate.app.ui.theme.AppGradients
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -37,11 +29,7 @@ import com.bookmate.app.ui.theme.AppGradients
 fun LoginScreen(
     loading: Boolean,
     errorMessage: String?,
-    captcha: com.bookmate.app.data.model.CaptchaChallengeDto?,
-    captchaLoading: Boolean,
-    captchaError: String?,
-    onRefreshCaptcha: () -> Unit,
-    onLogin: (String, String, String, String, String) -> Unit,
+    onLogin: (String, String) -> Unit,
     onForgotPassword: () -> Unit,
     onRegister: () -> Unit,
     onTermsClick: () -> Unit = {},
@@ -53,9 +41,6 @@ fun LoginScreen(
     val agreeToTerms = remember { mutableStateOf(false) }
     val showPassword = remember { mutableStateOf(false) }
     val accountError = remember { mutableStateOf<String?>(null) }
-    val captchaCode = remember { mutableStateOf("") }
-    val captchaId = remember { mutableStateOf(captcha?.captchaId.orEmpty()) }
-    val captchaToken = remember { mutableStateOf(captcha?.captchaToken.orEmpty()) }
 
     fun validateAccount(value: String) {
         accountError.value = if (value.isNotBlank() && value.trim().length < 3) {
@@ -93,7 +78,7 @@ fun LoginScreen(
         Text("连系每一段阅读时光", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(28.dp))
 
-                Text("欢迎回来", style = MaterialTheme.typography.headlineMedium)
+        Text("欢迎回来", style = MaterialTheme.typography.headlineMedium)
         Text("账号登录以继续您的阅读旅程", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
         Spacer(Modifier.height(20.dp))
 
@@ -107,7 +92,7 @@ fun LoginScreen(
                 Text("账号", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     account.value,
-                    { 
+                    {
                         account.value = it
                         validateAccount(it)
                     },
@@ -167,7 +152,7 @@ fun LoginScreen(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-                
+
                 FlowRow(
                     Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) {
@@ -185,32 +170,9 @@ fun LoginScreen(
                     }
                 }
 
-                LaunchedEffect(captcha?.captchaId) {
-                    captchaId.value = captcha?.captchaId.orEmpty()
-                    captchaToken.value = captcha?.captchaToken.orEmpty()
-                    captchaCode.value = ""
-                }
-
-                if (captcha != null) {
-                    com.bookmate.app.ui.screens.SliderCaptcha(
-                        captcha = captcha,
-                        captchaCode = captchaCode.value,
-                        onCaptchaCodeChange = { captchaCode.value = it },
-                        onRefreshCaptcha = onRefreshCaptcha,
-                        captchaLoading = captchaLoading,
-                        captchaError = captchaError,
-                        onCaptchaVerified = { offset ->
-                            captchaId.value = captcha.captchaId
-                            captchaToken.value = captcha.captchaToken
-                            captchaCode.value = offset.toInt().toString()
-                        }
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-
                 GradientButton(
-                    onClick = { onLogin(account.value, password.value, captchaId.value, captchaToken.value, captchaCode.value) },
-                    enabled = !loading && account.value.isNotBlank() && password.value.isNotBlank() && agreeToTerms.value && captchaId.value.isNotBlank() && captchaToken.value.isNotBlank() && captchaCode.value.isNotBlank(),
+                    onClick = { onLogin(account.value, password.value) },
+                    enabled = !loading && account.value.isNotBlank() && password.value.isNotBlank() && agreeToTerms.value,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
                 ) {
@@ -232,6 +194,3 @@ fun LoginScreen(
         }
     }
 }
-
-
-

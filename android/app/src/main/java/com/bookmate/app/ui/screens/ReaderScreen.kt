@@ -36,7 +36,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookmate.app.ui.components.*
@@ -71,7 +73,7 @@ fun ReaderScreen(
     }
     val pages = remember(contentList) { if (contentList.isNotEmpty()) contentList else fallbackContent }
     val needsRetry = contentList.isEmpty() || (contentList.size <= 1 && contentList.firstOrNull()?.startsWith("正在加载") == true)
-    val initialProgress = remember { progress }
+    val initialProgress = remember(progress) { progress }
     var currentPageIndex by remember { mutableIntStateOf(((initialProgress / 100f) * (pages.size - 1).coerceAtLeast(0)).toInt().coerceIn(0, (pages.size - 1).coerceAtLeast(0))) }
     var sliderProgress by remember { mutableStateOf(progress.toFloat()) }
 
@@ -86,9 +88,11 @@ fun ReaderScreen(
         }
     }
 
-    // Auto-save progress on each page turn (skip when using fallback content)
-    LaunchedEffect(currentPageIndex) {
-        if (pages.size > 1 && contentList.isNotEmpty()) {
+    // Auto-save progress on each page turn (skip while fallback content is showing —
+    // otherwise the coarse page count leads to spurious onProgressChange(0) that overwrites real progress)
+    val isRealContent = contentList.size > fallbackContent.size
+    LaunchedEffect(currentPageIndex, isRealContent) {
+        if (isRealContent && pages.size > 1) {
             val autoProgress = if (pages.size <= 1) 100 else ((currentPageIndex.toFloat() / (pages.size - 1).toFloat()) * 100f).toInt()
             onProgressChange(autoProgress)
         }
@@ -97,16 +101,16 @@ fun ReaderScreen(
     val currentReaderPage = currentPageIndex + 1
     val context = LocalContext.current
     val sessionStore = remember { com.bookmate.app.data.local.SessionStore(context) }
+    val haptic = LocalHapticFeedback.current
 
     var showSettings by remember { mutableStateOf(false) }
     var showAddBookmarkNoteDialog by remember { mutableStateOf(false) }
     var fontSize by remember { mutableStateOf(sessionStore.getReaderFontSize()) }
     var currentTheme by remember { mutableStateOf(ReaderThemes.all.getOrElse(sessionStore.getReaderThemeIndex()) { ReaderThemes.Default }) }
     var lineHeight by remember { mutableStateOf(sessionStore.getReaderLineHeight()) }
-    var useSansSerif by remember { mutableStateOf(sessionStore.isReaderFontSansSerif()) }
-    val currentFontFamily = if (useSansSerif) FontFamily.SansSerif else FontFamily.Serif
     var bookmarkNoteText by remember { mutableStateOf("") }
     var bookmarkNoteType by remember { mutableStateOf("bookmark") }
+    var showFocusTimer by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var isSpeaking by remember { mutableStateOf(false) }
@@ -151,7 +155,7 @@ fun ReaderScreen(
 
     Column(modifier.fillMaxSize().background(currentTheme.backgroundColor)) {
         TopAppBar(
-            title = { Text(title, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp) },
+            title = { Text(title, fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 22.sp) },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) } },
             actions = {
                 if (isOffline) {
@@ -161,9 +165,9 @@ fun ReaderScreen(
                     }
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("第 $currentReaderPage 页", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 12.sp)
+                Text("第 $currentReaderPage 页", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Default, fontStyle = FontStyle.Italic, fontSize = 12.sp)
                 Spacer(Modifier.width(4.dp))
-                IconButton(onClick = { showAddBookmarkNoteDialog = true }) {
+                IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); showAddBookmarkNoteDialog = true }) {
                     Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = MaterialTheme.colorScheme.primary)
                 }
                 Box(
@@ -176,6 +180,9 @@ fun ReaderScreen(
                     Icon(Icons.AutoMirrored.Outlined.LibraryBooks, "书签笔记", tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(4.dp))
+                IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); showFocusTimer = true }) {
+                    Icon(Icons.Outlined.Timer, "专注模式", tint = MaterialTheme.colorScheme.primary)
+                }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = currentTheme.backgroundColor)
         )
@@ -242,22 +249,14 @@ fun ReaderScreen(
                 AnimatedContent(
                     targetState = currentPageIndex,
                     transitionSpec = {
-                        val dir = if (targetState > initialState) 1 else -1
-                        // Page-flip effect: outgoing page shrinks + slides + fades,
-                        // incoming page expands + slides + fades
-                        (scaleIn(initialScale = 0.92f, animationSpec = tween(350))
-                            + slideInHorizontally(animationSpec = tween(350)) { width -> dir * (width / 3) }
-                            + fadeIn(animationSpec = tween(350))) togetherWith
-                        (scaleOut(targetScale = 0.92f, animationSpec = tween(350))
-                            + slideOutHorizontally(animationSpec = tween(350)) { width -> -dir * (width / 3) }
-                            + fadeOut(animationSpec = tween(350)))
+                        pageTurnTransitionSpec(targetState > initialState).invoke(this)
                     },
                     label = "pageTurn"
                 ) { pageIdx ->
                     Text(
                         pages.getOrElse(pageIdx) { pages.firstOrNull().orEmpty() },
                         lineHeight = (fontSize * lineHeight).sp,
-                        fontFamily = currentFontFamily,
+                        fontFamily = FontFamily.Default,
                         fontSize = fontSize.sp,
                         color = currentTheme.textColor
                     )
@@ -297,9 +296,9 @@ fun ReaderScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("0%", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Serif)
+                        Text("0%", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Default)
                         Text("${sliderProgress.toInt()}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("100%", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Serif)
+                        Text("100%", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Default)
                     }
                     Slider(
                         value = sliderProgress,
@@ -337,7 +336,7 @@ fun ReaderScreen(
                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
                     }
                     // TTS 听书按钮
-                    IconButton(onClick = { speakCurrentPage() }) {
+                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); speakCurrentPage() }) {
                         Icon(
                             if (isSpeaking) Icons.Outlined.Stop else Icons.Outlined.Headphones,
                             null,
@@ -436,11 +435,6 @@ fun ReaderScreen(
                 lineHeight = it
                 sessionStore.saveReaderLineHeight(it)
             },
-            useSansSerif = useSansSerif,
-            onFontFamilyChanged = {
-                useSansSerif = it
-                sessionStore.saveReaderFontFamily(it)
-            },
             onDismiss = { showSettings = false }
         )
     }
@@ -508,5 +502,14 @@ fun ReaderScreen(
             }
         )
     }
+
+    FocusTimerOverlay(
+        isActive = showFocusTimer,
+        onDismiss = { showFocusTimer = false },
+        onSessionEnd = { minutes ->
+            showFocusTimer = false
+            onProgressChange(sliderProgress.toInt())
+        }
+    )
 }
 

@@ -35,12 +35,8 @@ public class ReviewController {
                                           @RequestParam(defaultValue = "0") int page,
                                           @RequestParam(defaultValue = "20") int size) {
         List<ReviewEntity> all = reviewRepository.findByBookIdOrderByCreatedAtDesc(bookId);
-        int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 50);
-        int from = safePage * safeSize;
-        List<ReviewDto> reviews = toDtoList(all).stream()
-                .skip(from).limit(safeSize).toList();
-        return ApiResponse.ok(PageDto.of(reviews, all.size(), safePage, safeSize), "获取成功");
+        List<ReviewDto> reviews = toDtoList(all);
+        return ApiResponse.ok(reviews, "获取成功");
     }
 
     @GetMapping("/user/{userId}")
@@ -48,12 +44,8 @@ public class ReviewController {
                                           @RequestParam(defaultValue = "0") int page,
                                           @RequestParam(defaultValue = "20") int size) {
         List<ReviewEntity> all = reviewRepository.findByUserIdOrderByCreatedAtDesc(userId);
-        int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 50);
-        int from = safePage * safeSize;
-        List<ReviewDto> reviews = toDtoList(all).stream()
-                .skip(from).limit(safeSize).toList();
-        return ApiResponse.ok(PageDto.of(reviews, all.size(), safePage, safeSize), "获取成功");
+        List<ReviewDto> reviews = toDtoList(all);
+        return ApiResponse.ok(reviews, "获取成功");
     }
 
     @GetMapping("/book/{bookId}/stats")

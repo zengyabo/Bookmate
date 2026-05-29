@@ -28,7 +28,8 @@ data class FeedUiState(
 )
 
 class FeedViewModel(
-    private val repository: BookmateRepository
+    private val repository: BookmateRepository,
+    private val localProgressMap: Map<Long, Triple<Int, Int, Long>> = emptyMap()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FeedUiState())
@@ -57,9 +58,26 @@ class FeedViewModel(
 
     fun refresh() {
         viewModelScope.launch {
+            val prevShelf = _uiState.value.shelf
             _uiState.value = _uiState.value.copy(loading = true, postsLoading = true, postsError = null, postsPage = 0)
-            val books = repository.searchBooks(keyword = "", page = 0, size = 20)?.items ?: repository.getBooks()
-            val shelf = repository.getBookshelf(currentUserId)
+            val books = repository.getBooks()
+            val serverShelf = repository.getBookshelf(currentUserId)
+            // Merge: preserve locally-updated progress when it's higher than server data
+            val shelf = serverShelf.map { serverItem ->
+                val prevItem = prevShelf.find { it.bookId == serverItem.bookId }
+                val localSaved = localProgressMap[serverItem.bookId]
+                val bestProgress = listOfNotNull(
+                    serverItem.progress,
+                    prevItem?.progress,
+                    localSaved?.first
+                ).maxOrNull() ?: serverItem.progress
+                val bestPage = when (bestProgress) {
+                    localSaved?.first -> localSaved.second
+                    prevItem?.progress -> prevItem.currentPage
+                    else -> serverItem.currentPage
+                }
+                serverItem.copy(progress = bestProgress, currentPage = bestPage)
+            }
             val pageData = if (currentFeedMode == "关注" && currentUserId > 0L) {
                 repository.getFollowingPostsPage(currentUserId, page = 0, size = 10)
             } else {
@@ -85,6 +103,20 @@ class FeedViewModel(
                 followEmptyHint = followEmpty
             )
         }
+    }
+
+    fun removeShelfItem(bookId: Long) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            shelf = current.shelf.filter { it.bookId != bookId }
+        )
+    }
+
+    fun updatePostLikes(postId: Long, newLikes: Int) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            posts = current.posts.map { if (it.id == postId) it.copy(likes = newLikes) else it }
+        )
     }
 
     fun updateShelfItemProgress(bookId: Long, progress: Int, currentPage: Int) {
@@ -120,47 +152,16 @@ class FeedViewModel(
             }
         }
     }
-
-    private fun com.bookmate.app.data.model.PostDto.toUi(): CommunityPostUi {
-        return CommunityPostUi(
-            id = id,
-            author = authorName?.takeIf { name -> name.isNotBlank() } ?: "书友 $userId",
-            authorId = userId,
-            content = content,
-            aiSummary = aiSummary ?: "暂无 AI 总结",
-            likes = likes,
-            comments = comments,
-            createdAtLabel = toRelativeTime(createdAt),
-            bookId = bookId,
-            authorAvatarUrl = authorAvatarUrl
-        )
-    }
-
-    private fun toRelativeTime(createdAt: String): String {
-        return try {
-            val created = LocalDateTime.parse(createdAt)
-            val now = LocalDateTime.now()
-            val d = Duration.between(created, now)
-            when {
-                d.toMinutes() < 1 -> "刚刚"
-                d.toMinutes() < 60 -> "${d.toMinutes()} 分钟前"
-                d.toHours() < 24 -> "${d.toHours()} 小时前"
-                d.toDays() < 7 -> "${d.toDays()} 天前"
-                else -> "较早"
-            }
-        } catch (_: DateTimeParseException) {
-            createdAt
-        }
-    }
 }
 
 class FeedViewModelFactory(
-    private val repository: BookmateRepository
+    private val repository: BookmateRepository,
+    private val localProgressMap: Map<Long, Triple<Int, Int, Long>> = emptyMap()
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(FeedViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return FeedViewModel(repository) as T
+            return FeedViewModel(repository, localProgressMap) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

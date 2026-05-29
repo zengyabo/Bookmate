@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookmate.app.data.model.NotificationDto
+import com.bookmate.app.ui.components.EmptyNotifications
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -60,11 +61,9 @@ fun NotificationScreen(
 
         if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                com.bookmate.app.ui.components.AppStatePanel(
-                    state = com.bookmate.app.ui.components.AppLoadState.EMPTY,
+                EmptyNotifications(
                     title = "暂无通知",
-                    subtitle = "暂时没有新的互动提醒",
-                    onRetry = onRefresh
+                    subtitle = "暂时没有新的互动提醒"
                 )
             }
         } else {

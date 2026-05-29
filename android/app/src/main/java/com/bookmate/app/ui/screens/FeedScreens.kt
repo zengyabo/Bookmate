@@ -8,6 +8,9 @@ import com.bookmate.app.data.model.BookshelfItemDto
 @Composable
 fun HomeScreen(
     books: List<BookDto>,
+    loading: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     selectedCategory: String = "全部",
     categories: List<String> = listOf("全部", "小说", "文学", "历史", "科幻", "哲学", "经济"),
     onBookClick: (BookDto) -> Unit,
@@ -17,10 +20,14 @@ fun HomeScreen(
     onRecommendClick: (Int) -> Unit = {},
     onFavoriteClick: (BookDto) -> Unit = {},
     onCategoryClick: (String) -> Unit = {},
+    onBattleClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     HomeScreenContent(
         books = books,
+        loading = loading,
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
         onBookClick = onBookClick,
         onViewAll = onViewAll,
         selectedCategory = selectedCategory,
@@ -30,6 +37,7 @@ fun HomeScreen(
         onNotifications = onNotifications,
         onRecommendClick = onRecommendClick,
         onFavoriteClick = onFavoriteClick,
+        onBattleClick = onBattleClick,
         modifier = modifier
     )
 }
@@ -43,6 +51,9 @@ fun ShelfScreen(
     onBookClick: (BookshelfItemDto) -> Unit,
     onRemoveBook: (Long) -> Unit = {},
     onAddBook: () -> Unit = {},
+    loading: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     ShelfScreenContent(
@@ -53,6 +64,9 @@ fun ShelfScreen(
         onBookClick = onBookClick,
         onRemoveBook = onRemoveBook,
         onAddBook = onAddBook,
+        loading = loading,
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
         modifier = modifier
     )
 }

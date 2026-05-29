@@ -63,6 +63,12 @@ public class RecommendationController {
             : bookshelfItemRepository.countByBookIdIn(allBookIds).stream()
                 .collect(Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1], (a, b) -> a));
 
+        // Collaborative: find similar users' books for boosting
+        Set<Long> collabBookIds = new HashSet<>();
+        if (userId != null && "for-you".equals(type)) {
+            collabBookIds = findCollaborativeBooks(userId, userShelfBookIds, preferredCategories);
+        }
+
         List<BookDto> result;
 
         if ("similar".equals(type) && bookId != null) {
@@ -78,6 +84,7 @@ public class RecommendationController {
                 .map(this::toDto)
                 .collect(Collectors.toList());
         } else {
+            Set<Long> finalCollabBookIds = collabBookIds;
             result = topBooks.stream()
                 .filter(b -> !userShelfBookIds.contains(b.getId().toString()))
                 .sorted(Comparator.<BookEntity, Long>comparing((BookEntity b) -> {
@@ -85,6 +92,9 @@ public class RecommendationController {
                     if (userId != null && !preferredCategories.isEmpty()
                         && b.getCategory() != null && preferredCategories.contains(b.getCategory())) {
                         score += 20;
+                    }
+                    if (finalCollabBookIds.contains(b.getId())) {
+                        score += 15;
                     }
                     return score;
                 }).reversed())
@@ -94,6 +104,57 @@ public class RecommendationController {
         }
 
         return ApiResponse.ok(result, "获取成功");
+    }
+
+    /**
+     * Find books from users with similar shelf overlap (Jaccard similarity).
+     * Returns book IDs that similar users have read but current user hasn't.
+     */
+    private Set<Long> findCollaborativeBooks(Long userId, Set<String> userShelfBookIds,
+                                              Set<String> preferredCategories) {
+        Set<Long> result = new HashSet<>();
+        try {
+            // Find users who share categories with current user
+            List<UserEntity> allUsers = userRepository.findAll();
+            Map<Long, Double> userSimilarity = new HashMap<>();
+
+            for (UserEntity other : allUsers) {
+                if (other.getId().equals(userId)) continue;
+                List<BookshelfItemEntity> otherItems = bookshelfItemRepository.findByUserId(other.getId());
+                if (otherItems.isEmpty()) continue;
+
+                Set<String> otherBookIds = otherItems.stream()
+                    .map(i -> i.getBookId().toString())
+                    .collect(Collectors.toSet());
+
+                // Jaccard similarity on shelf overlap
+                Set<String> intersection = new HashSet<>(userShelfBookIds);
+                intersection.retainAll(otherBookIds);
+                Set<String> union = new HashSet<>(userShelfBookIds);
+                union.addAll(otherBookIds);
+
+                double similarity = union.isEmpty() ? 0.0
+                    : (double) intersection.size() / union.size();
+
+                if (similarity > 0.1) {
+                    userSimilarity.put(other.getId(), similarity);
+                }
+            }
+
+            // Collect books from similar users (sorted by similarity)
+            userSimilarity.entrySet().stream()
+                .sorted(Map.Entry.<Long, Double>comparingByValue().reversed())
+                .limit(10)
+                .forEach(entry -> {
+                    bookshelfItemRepository.findByUserId(entry.getKey()).stream()
+                        .filter(item -> !userShelfBookIds.contains(item.getBookId().toString()))
+                        .limit(5)
+                        .forEach(item -> result.add(item.getBookId()));
+                });
+        } catch (Exception e) {
+            // Collaborative filtering is best-effort, fall back to content-based
+        }
+        return result;
     }
 
     private BookDto toDto(BookEntity book) {

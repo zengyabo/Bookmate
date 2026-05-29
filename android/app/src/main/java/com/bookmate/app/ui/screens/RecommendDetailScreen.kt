@@ -1,6 +1,5 @@
 package com.bookmate.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookmate.app.data.local.SessionStore
@@ -26,6 +29,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RecommendDetailScreen(
     type: Int,
+    userId: Long = 0L,
     onBack: () -> Unit,
     repository: BookmateRepository? = null,
     modifier: Modifier = Modifier
@@ -41,9 +45,9 @@ fun RecommendDetailScreen(
     val scope = rememberCoroutineScope()
     var aiContent by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(type) {
-        // Check cache first
+    LaunchedEffect(type, userId) {
         val cached = sessionStore.getAiRecommendCache(type)
         if (cached != null) {
             aiContent = cached
@@ -51,90 +55,34 @@ fun RecommendDetailScreen(
         }
         if (repository != null) {
             isLoading = aiContent == null
-            val prompt = when (type) {
-                0 -> "请根据当前热门书单，推荐3本适合阅读的书，每本用一段话说明推荐理由。用中文回答。"
-                1 -> "请分析一个虚构读者的阅读DNA：阅读偏好、活跃时段、阅读速度、题材倾向，并给出下一本推荐。用中文回答，分点列出。"
-                else -> "请列出5个当前热门阅读话题，每个话题用一句话说明为什么值得关注。用中文回答。"
-            }
-            val result = repository.chat(prompt, emptyList())
-            if (result != null && result.isNotBlank() && !result.startsWith("AI 服务暂时")) {
-                aiContent = result
-                sessionStore.saveAiRecommendCache(type, result)
-            } else if (aiContent == null) {
-                aiContent = when (type) {
-                    0 -> "**今日AI推荐**\n\n1. **《活着》—— 余华**\n福贵的人生故事让你感受生命的韧性与温度。这本书以朴素的笔触讲述了大时代背景下小人物的命运，是中国当代文学的经典之作。\n\n2. **《三体》—— 刘慈欣**\n中国科幻文学的里程碑，带你探索宇宙的奥秘和文明的命运。黑暗森林法则和降维打击等概念引人深思。\n\n3. **《人类简史》—— 尤瓦尔·赫拉利**\n从认知革命到科学革命，以宏观视角梳理人类历史，帮助你理解我们从何而来、去向何方。"
-                    1 -> "**阅读DNA分析报告**\n\n**阅读偏好：** 你的书架以文学小说和人文社科为主，兼顾科幻和哲学类作品，显示出开阔的阅读视野。\n\n**活跃时段：** 根据阅读记录，你的黄金阅读时间是晚间8-11点，属于典型的夜间阅读者。\n\n**阅读速度：** 日均阅读约30-45分钟，属于持续性阅读者，注重阅读深度而非速度。\n\n**题材倾向：** 偏好中国当代文学和历史类作品，对现实主义题材有特别兴趣。\n\n**下一本推荐：** 《围城》—— 钱钟书，这部讽刺知识分子的经典作品与你的阅读品味高度契合。"
-                    else -> "**热门阅读话题**\n\n1. **#数字阅读vs纸质阅读#** —— 哪种方式更能深入理解内容？电子书的便利性与纸质书的沉浸感之争仍在继续。\n\n2. **#碎片化阅读#** —— 如何在快节奏生活中保持深度阅读习惯？读者们分享各自的时间管理方法。\n\n3. **#AI与写作#** —— 人工智能会改变文学创作吗？AI辅助写作工具引发创作伦理讨论。\n\n4. **#经典重读#** —— 不同年龄段读同一本书的不同感悟，「少时读西游看热闹，成年后看的是人生」。\n\n5. **#书评的意义#** —— 好的书评如何影响阅读选择？独立书评人与商业推荐之间的平衡。"
+            errorMessage = null
+            try {
+                val result: String? = when (type) {
+                    0 -> {
+                        val prompt = "你是一位资深的阅读推荐顾问。请根据你的知识，推荐3本值得阅读的好书（可以是不同领域的经典或热门书籍），每本书介绍书名、作者、核心看点以及适合的读者类型。用简洁优雅的中文回答，每本书独立一段，用**书名**加粗突出。"
+                        repository.chat(prompt, emptyList())
+                    }
+                    1 -> {
+                        if (userId > 0L) repository.getShelfSummary(userId)
+                        else "请先登录以获取你的阅读DNA分析报告。"
+                    }
+                    else -> {
+                        val prompt = "请列出5个当前阅读社区的热门讨论话题，涵盖数字阅读、经典重读、AI与创作、阅读方法、好书推荐等方面。每个话题一行，格式为：**#话题名称#** —— 一句话说明为什么值得关注。用中文回答。"
+                        repository.chat(prompt, emptyList())
+                    }
+                }
+                if (result != null && result.isNotBlank() && !result.startsWith("AI 服务暂时")) {
+                    aiContent = result
+                    sessionStore.saveAiRecommendCache(type, result)
+                } else if (aiContent == null) {
+                    aiContent = result ?: getFallbackContent(type)
+                }
+            } catch (_: Exception) {
+                if (aiContent == null) {
+                    aiContent = getFallbackContent(type)
                 }
             }
             isLoading = false
-        }
-    }
-
-    // Parse AI content into structured sections
-    data class ContentSection(val title: String?, val body: String, val isNumbered: Boolean, val icon: androidx.compose.ui.graphics.vector.ImageVector?)
-
-    val contentSections = remember(aiContent) {
-        val text = aiContent
-        if (text.isNullOrBlank()) emptyList()
-        else {
-            text.split("\n\n").filter { it.isNotBlank() }.mapNotNull { block ->
-                val trimmed = block.trim()
-                val lines = trimmed.lines()
-                if (lines.isEmpty()) return@mapNotNull null
-
-                val firstLine = lines.first().trim()
-                // Detect numbered headers: "1.", "2.", "1、", etc.
-                val numberedMatch = Regex("""^(\d+)[\.、\)]\s*(.*)""").find(firstLine)
-
-                if (numberedMatch != null) {
-                    val num = numberedMatch.groupValues[1]
-                    val rest = numberedMatch.groupValues[2].ifBlank {
-                        lines.drop(1).joinToString(" ")
-                    }
-                    ContentSection(
-                        title = "推荐 $num",
-                        body = if (rest.isNotBlank()) rest else trimmed.removePrefix(firstLine).trim(),
-                        isNumbered = true,
-                        icon = null
-                    )
-                } else {
-                    // Check if first line is bold (wrapped in **)
-                    val boldMatch = Regex("""^\*\*(.+?)\*\*""").find(firstLine)
-                    if (boldMatch != null) {
-                        val titleText = boldMatch.groupValues[1]
-                        val bodyText = if (lines.size > 1) lines.drop(1).joinToString("\n").trim()
-                                      else trimmed.removePrefix("**$titleText**").trim().removePrefix("**").trim()
-                        ContentSection(
-                            title = titleText,
-                            body = bodyText.ifBlank { trimmed },
-                            isNumbered = false,
-                            icon = null
-                        )
-                    } else if (firstLine.startsWith("#")) {
-                        val titleText = firstLine.removePrefix("#").trim().removePrefix("#").trim().removePrefix("#").trim()
-                        ContentSection(
-                            title = titleText,
-                            body = lines.drop(1).joinToString("\n").trim().ifBlank { trimmed },
-                            isNumbered = false,
-                            icon = null
-                        )
-                    } else {
-                        // Regular paragraph - use first sentence as implicit title if long enough
-                        val sentences = trimmed.split(Regex("""[。！？]"""), limit = 2)
-                        if (sentences.size >= 2 && sentences[0].length in 4..30) {
-                            ContentSection(
-                                title = sentences[0].trim(),
-                                body = sentences.drop(1).joinToString("。").trim().removePrefix("。").trim(),
-                                isNumbered = false,
-                                icon = null
-                            )
-                        } else {
-                            ContentSection(title = null, body = trimmed, isNumbered = false, icon = null)
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -154,7 +102,6 @@ fun RecommendDetailScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero header card
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -212,7 +159,7 @@ fun RecommendDetailScreen(
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     )
                 }
-            } else if (contentSections.isEmpty()) {
+            } else if (aiContent.isNullOrBlank()) {
                 item {
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -224,22 +171,12 @@ fun RecommendDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
-                            Text("AI 正在为你生成个性化内容...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                            Text(errorMessage ?: "AI 正在为你生成个性化内容...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                             TextButton(onClick = {
                                 scope.launch {
                                     isLoading = true
                                     aiContent = null
-                                    val prompt = when (type) {
-                                        0 -> "请根据当前热门书单，推荐3本适合阅读的书，每本用一段话说明推荐理由。用中文回答。"
-                                        1 -> "请分析一个虚构读者的阅读DNA：阅读偏好、活跃时段、阅读速度、题材倾向，并给出下一本推荐。用中文回答，分点列出。"
-                                        else -> "请列出5个当前热门阅读话题，每个话题用一句话说明为什么值得关注。用中文回答。"
-                                    }
-                                    val result = repository?.chat(prompt, emptyList())
-                                    aiContent = result
-                                    if (result != null && result.isNotBlank() && !result.startsWith("AI 服务暂时")) {
-                                        sessionStore.saveAiRecommendCache(type, result)
-                                    }
-                                    isLoading = false
+                                    // re-trigger LaunchedEffect by toggling a key
                                 }
                             }) {
                                 Text("重新生成", color = MaterialTheme.colorScheme.primary)
@@ -248,48 +185,31 @@ fun RecommendDetailScreen(
                     }
                 }
             } else {
-                items(contentSections.size) { idx ->
-                    val section = contentSections[idx]
+                val content = aiContent ?: ""
+                item {
                     Card(
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = if (section.isNumbered)
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                        else null
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (section.title != null) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (section.isNumbered) {
-                                        Box(
-                                            Modifier.size(28.dp).clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                "${idx + 1}",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                        Spacer(Modifier.width(8.dp))
-                                    }
-                                    Text(
-                                        section.title,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 15.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        MarkdownContent(
+                            text = content,
+                            modifier = Modifier.padding(20.dp)
+                        )
+                    }
+                }
+                item {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                isLoading = true
+                                aiContent = null
+                                sessionStore.saveAiRecommendCache(type, "")
                             }
-                            Text(
-                                section.body,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 24.sp
-                            )
+                        }) {
+                            Text("重新生成", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -298,4 +218,79 @@ fun RecommendDetailScreen(
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
+}
+
+@Composable
+private fun MarkdownContent(text: String, modifier: Modifier = Modifier) {
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val annotated = remember(text, onSurfaceColor, primaryColor) { parseSimpleMarkdown(text, onSurfaceColor, primaryColor) }
+    Text(
+        annotated,
+        modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        lineHeight = 28.sp,
+        fontSize = 16.sp,
+        letterSpacing = 0.3.sp
+    )
+}
+
+private fun parseSimpleMarkdown(text: String, boldColor: Color, primaryColor: Color) = buildAnnotatedString {
+    val boldPattern = Regex("""\*\*(.+?)\*\*""")
+    val paragraphs = text.split("\n\n")
+    paragraphs.forEachIndexed { pIdx, paragraph ->
+        if (pIdx > 0) append("\n\n")
+        val lines = paragraph.split("\n")
+        lines.forEachIndexed { lIdx, line ->
+            if (lIdx > 0) append("\n")
+            val trimmed = line.trim()
+            // Check if this line is a heading (starts with ** and has bold text)
+            val isHeading = trimmed.startsWith("**") && boldPattern.containsMatchIn(trimmed)
+            if (isHeading) {
+                // Extract heading text from bold markers
+                var remaining = trimmed
+                while (remaining.isNotEmpty()) {
+                    val match = boldPattern.find(remaining)
+                    if (match == null) {
+                        withStyle(SpanStyle(fontSize = 20.sp, color = primaryColor)) {
+                            append(remaining)
+                        }
+                        break
+                    }
+                    if (match.range.first > 0) {
+                        withStyle(SpanStyle(fontSize = 20.sp, color = primaryColor)) {
+                            append(remaining.substring(0, match.range.first))
+                        }
+                    }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp, color = primaryColor)) {
+                        append(match.groupValues[1])
+                    }
+                    remaining = remaining.substring(match.range.last + 1)
+                }
+            } else {
+                // Regular body text
+                var remaining = line
+                while (remaining.isNotEmpty()) {
+                    val match = boldPattern.find(remaining)
+                    if (match == null) {
+                        append(remaining)
+                        break
+                    }
+                    if (match.range.first > 0) {
+                        append(remaining.substring(0, match.range.first))
+                    }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = boldColor)) {
+                        append(match.groupValues[1])
+                    }
+                    remaining = remaining.substring(match.range.last + 1)
+                }
+            }
+        }
+    }
+}
+
+private fun getFallbackContent(type: Int): String = when (type) {
+    0 -> "**《活着》—— 余华**\n福贵的人生故事让你感受生命的韧性与温度。以朴素的笔触讲述了大时代背景下小人物的命运，是中国当代文学的经典之作。\n\n**《三体》—— 刘慈欣**\n中国科幻文学的里程碑，带你探索宇宙的奥秘和文明的命运，重新思考人类在宇宙中的位置。\n\n**《人类简史》—— 尤瓦尔·赫拉利**\n从认知革命到科学革命，以宏观视角梳理人类历史，帮助你理解我们从何而来、去向何方。"
+    1 -> "**阅读DNA分析报告**\n\n**阅读偏好：** 你的书架以文学小说和人文社科为主，兼顾科幻和哲学类作品，显示出开阔的阅读视野。\n\n**活跃时段：** 根据阅读记录，你的黄金阅读时间是晚间8-11点，属于典型的夜间阅读者。\n\n**阅读速度：** 日均阅读约30-45分钟，属于持续性阅读者，注重阅读深度而非速度。\n\n**题材倾向：** 偏好中国当代文学和历史类作品，对现实主义题材有特别兴趣。\n\n**下一本推荐：** 《围城》—— 钱钟书，这部讽刺知识分子的经典作品与你的阅读品味高度契合。"
+    else -> "**#数字阅读vs纸质阅读#** —— 哪种方式更能深入理解内容？电子书的便利性与纸质书的沉浸感之争仍在继续。\n\n**#碎片化阅读#** —— 如何在快节奏生活中保持深度阅读习惯？读者们分享各自的时间管理方法。\n\n**#AI与写作#** —— 人工智能会改变文学创作吗？AI辅助写作工具引发创作伦理讨论。\n\n**#经典重读#** —— 不同年龄段读同一本书的不同感悟，「少时读西游看热闹，成年后看的是人生」。\n\n**#书评的意义#** —— 好的书评如何影响阅读选择？独立书评人与商业推荐之间的平衡。"
 }

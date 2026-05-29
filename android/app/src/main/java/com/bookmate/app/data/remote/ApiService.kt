@@ -11,9 +11,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @GET("api/auth/captcha/slide")
-    suspend fun getSliderCaptcha(): ApiResponse<com.bookmate.app.data.model.CaptchaChallengeDto>
-
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<UserDto>
 
@@ -44,10 +41,13 @@ interface ApiService {
     suspend fun updateBookshelfProgress(@Query("userId") userId: Long, @Path("bookId") bookId: Long, @Body request: ProgressUpdateRequest): ApiResponse<Void>
 
     @DELETE("api/bookshelf/{bookId}")
-    suspend fun removeFromBookshelf(@Query("userId") userId: Long, @Path("bookId") bookId: Long): ApiResponse<Void>
+    suspend fun removeFromBookshelf(@Path("bookId") bookId: Long): ApiResponse<Void>
 
     @GET("api/posts")
     suspend fun getPosts(): ApiResponse<List<PostDto>>
+
+    @GET("api/posts/{id}")
+    suspend fun getPostById(@Path("id") id: Long): ApiResponse<PostDto>
 
     @GET("api/posts/page")
     suspend fun getPostsPage(
@@ -272,6 +272,12 @@ interface ApiService {
     @GET("api/ai/shelf-summary")
     suspend fun getShelfSummary(@Query("userId") userId: Long): ApiResponse<String>
 
+    @POST("api/ai/book-summary")
+    suspend fun bookSummary(@Query("bookId") bookId: Long): ApiResponse<String>
+
+    @POST("api/ai/book-review")
+    suspend fun bookReview(@Query("bookId") bookId: Long, @Query("style") style: String = "文艺"): ApiResponse<String>
+
     // ---- AI Chat History ----
     @GET("api/ai/history")
     suspend fun getChatHistory(@Query("userId") userId: Long): ApiResponse<List<AiChatHistoryDto>>
@@ -399,6 +405,39 @@ interface ApiService {
 
     @PUT("api/admin/config/{key}")
     suspend fun updateSystemConfig(@Path("key") key: String, @Query("userId") userId: Long, @Body body: Map<String, String>): ApiResponse<Map<String, Any>>
+
+    // ---- Book Battles ----
+    @GET("api/battles/current")
+    suspend fun getCurrentBattles(@Query("refresh") refresh: Boolean = false): ApiResponse<List<Map<String, Any>>>
+
+    @GET("api/battles/leaderboard")
+    suspend fun getBattleLeaderboard(): ApiResponse<List<Map<String, Any>>>
+
+    @POST("api/battles/vote/{battleId}/{side}")
+    suspend fun voteBattle(@Path("battleId") battleId: Long, @Path("side") side: String): ApiResponse<Map<String, Any>>
+
+    @GET("api/battles/my-vote/{battleId}")
+    suspend fun getMyBattleVote(@Path("battleId") battleId: Long): ApiResponse<Map<String, String>>
+
+    // ---- Messages ----
+    @GET("api/messages/conversations")
+    suspend fun getConversations(@Query("userId") userId: Long): ApiResponse<List<Map<String, Any>>>
+
+    @GET("api/messages")
+    suspend fun getMessages(@Query("userId") userId: Long, @Query("partnerId") partnerId: Long): ApiResponse<List<Map<String, Any>>>
+
+    @POST("api/messages")
+    suspend fun sendMessage(@Body body: Map<String, @JvmSuppressWildcards Any>): ApiResponse<Map<String, Any>>
+
+    @PUT("api/messages/read")
+    suspend fun markMessagesRead(@Query("userId") userId: Long, @Query("partnerId") partnerId: Long): ApiResponse<Void>
+
+    @GET("api/messages/unread-count")
+    suspend fun getUnreadMessageCount(@Query("userId") userId: Long): ApiResponse<Map<String, Any>>
+
+    // ---- FCM ----
+    @POST("api/notifications/fcm-token")
+    suspend fun registerFcmToken(@Body body: Map<String, String>): ApiResponse<Void>
 }
 
 data class FollowRequest(

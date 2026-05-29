@@ -126,12 +126,14 @@ public class SearchController {
                 .filter(r -> r.getContent() != null && r.getContent().toLowerCase().contains(kw))
                 .limit(Math.min(limit, 50))
                 .map(r -> {
-                    String username = userRepository.findById(r.getUserId())
-                            .map(UserEntity::getUsername).orElse("书友");
+                    var user = userRepository.findById(r.getUserId());
+                    String username = user.map(UserEntity::getUsername).orElse("书友");
+                    String avatarUrl = user.map(UserEntity::getAvatarUrl).orElse(null);
                     Map<String, Object> map = new LinkedHashMap<>();
                     map.put("id", r.getId());
                     map.put("userId", r.getUserId());
                     map.put("username", username);
+                    map.put("avatarUrl", avatarUrl);
                     map.put("bookId", r.getBookId());
                     map.put("rating", r.getRating());
                     map.put("content", r.getContent());

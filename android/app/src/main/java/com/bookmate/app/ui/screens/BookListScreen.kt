@@ -41,7 +41,7 @@ fun BookListScreen(
             title = {
                 Text(
                     "书友共读榜（全部）",
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 22.sp

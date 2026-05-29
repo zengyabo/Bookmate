@@ -96,7 +96,7 @@ class PostControllerTest {
 
     @Test
     void likePost_shouldIncrementLikes() {
-        PostEntity entity = makePostEntity(1L, 1L, "Alice", "Post", 5, 0);
+        PostEntity entity = makePostEntity(1L, 2L, "Alice", "Post", 5, 0);
         NotificationEntity notif = makeNotification(100L);
         when(postRepo.existsById(1L)).thenReturn(true);
         doNothing().when(postRepo).incrementLikes(1L);

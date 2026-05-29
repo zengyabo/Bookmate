@@ -88,6 +88,8 @@ public class FollowController {
                     saved.getType(),
                     saved.getContent(),
                     saved.getFromUserId(),
+                    follower.getUsername(),
+                    follower.getAvatarUrl(),
                     saved.getRelatedType(),
                     saved.getRelatedId(),
                     saved.getCreatedAt(),

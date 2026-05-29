@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarResult
@@ -38,6 +39,7 @@ import com.bookmate.app.data.local.AnalyticsTracker
 import com.bookmate.app.data.model.AiChatUi
 import com.bookmate.app.data.remote.ApiClient
 import com.bookmate.app.data.remote.ServerConfig
+import com.bookmate.app.data.remote.NotificationHelper
 import com.bookmate.app.data.remote.WebSocketManager
 import com.bookmate.app.data.remote.SaveChatHistoryRequest
 import com.bookmate.app.data.model.AiMessage
@@ -67,10 +69,12 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private var pendingDeepLinkPostId: Long? = null
+    private var pendingDeepLinkBookId: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AnalyticsTracker.init(this)
+        NotificationHelper.createChannels(this)
         processDeepLink(intent)
         setContent {
             val context = androidx.compose.ui.platform.LocalContext.current
@@ -96,7 +100,8 @@ class MainActivity : ComponentActivity() {
                     AppRoot(
                         activity = activity,
                         deepLinkPostId = pendingDeepLinkPostId,
-                        onDeepLinkConsumed = { pendingDeepLinkPostId = null },
+                        deepLinkBookId = pendingDeepLinkBookId,
+                        onDeepLinkConsumed = { pendingDeepLinkPostId = null; pendingDeepLinkBookId = null },
                         darkTheme = darkTheme,
                         fontScale = fontScale,
                         useEnglishFont = useEnglishFont,
@@ -120,9 +125,18 @@ class MainActivity : ComponentActivity() {
 
     private fun processDeepLink(intent: android.content.Intent) {
         val data = intent.data ?: return
-        if (data.scheme == "bookmate" && data.host == "post") {
-            val path = data.path?.removePrefix("/")?.trim()
-            pendingDeepLinkPostId = path?.toLongOrNull()
+        val rawPath = data.path ?: return
+        when {
+            // bookmate://post/123  or  http://[REDACTED-SERVER-IP]:8080/post/123
+            data.host == "post" || rawPath.startsWith("/post/") -> {
+                val id = rawPath.removePrefix("/post/").trim().toLongOrNull()
+                if (id != null) pendingDeepLinkPostId = id
+            }
+            // bookmate://book/123  or  http://[REDACTED-SERVER-IP]:8080/book/123
+            data.host == "book" || rawPath.startsWith("/book/") -> {
+                val id = rawPath.removePrefix("/book/").trim().toLongOrNull()
+                if (id != null) pendingDeepLinkBookId = id
+            }
         }
     }
 }
@@ -153,13 +167,14 @@ enum class Tab {
     BOOK_LIST, SEARCH, POST_DETAIL, EDIT_PROFILE,
     BOOKMARKS_NOTES, AI_HISTORY, RECOMMEND_DETAIL, STATS_DETAIL, USER_PROFILE,
     NOTIFICATION, ACHIEVEMENTS, LEADERBOARD, BOOK_GROUPS, READING_CHALLENGES,
-    OFFLINE_DOWNLOADS, ADMIN, FOLLOW_LIST
+    OFFLINE_DOWNLOADS, ADMIN, FOLLOW_LIST, BATTLE, CONVERSATIONS, CHAT
 }
 
 @Composable
 private fun AppRoot(
     activity: ComponentActivity,
     deepLinkPostId: Long? = null,
+    deepLinkBookId: Long? = null,
     onDeepLinkConsumed: () -> Unit = {},
     darkTheme: Boolean,
     fontScale: Float,
@@ -169,6 +184,7 @@ private fun AppRoot(
     onDarkModeChanged: (Boolean) -> Unit
 ) {
     var tab by remember { mutableStateOf(Tab.HOME) }
+    var previousTab by remember { mutableStateOf(Tab.HOME) }
     var selectedBookId by remember { mutableStateOf<Long?>(null) }
     var shelfListMode by remember { mutableStateOf(false) }
     var shelfRefreshKey by remember { mutableIntStateOf(0) }
@@ -216,6 +232,17 @@ private fun AppRoot(
         }
     }
 
+    // Book deep link — navigates to book detail
+    LaunchedEffect(deepLinkBookId, token) {
+        val bookId = deepLinkBookId ?: return@LaunchedEffect
+        if (token.isNullOrBlank()) return@LaunchedEffect
+        scope.launch {
+            selectedPostId = bookId
+            tab = Tab.DETAIL
+            onDeepLinkConsumed()
+        }
+    }
+
     var recommendType by remember { mutableIntStateOf(0) }
     var statsType by remember { mutableStateOf("") }
 var selectedCategory by remember { mutableStateOf("全部") }
@@ -249,6 +276,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     var bookGroups by remember { mutableStateOf<List<com.bookmate.app.data.model.BookGroupDto>>(emptyList()) }
     var joinedGroupIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var challenges by remember { mutableStateOf<List<com.bookmate.app.data.model.ReadingChallengeDto>>(emptyList()) }
+    var selectedChatPartnerId by remember { mutableStateOf(0L) }
+    var selectedChatPartnerName by remember { mutableStateOf("") }
+    var unreadMsgCount by remember { mutableStateOf(0L) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val vm: FeedViewModel = viewModel(factory = FeedViewModelFactory(repository, sessionStore.getLocalReadingProgressMap()))
@@ -301,6 +331,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 token = user.token
                                 ApiClient.authToken = user.token
                                 WebSocketManager.connectNotifications(user.id, ServerConfig.BASE_URL)
+                                // Register FCM push token
+                                sessionStore.getFcmToken()?.let { fcmToken ->
+                                    scope.launch {
+                                        repository.registerFcmToken(user.id, fcmToken)
+                                    }
+                                }
+                                if (user.role == "admin") tab = Tab.ADMIN
                             } else {
                                 loginError = "登录失败，请检查账号密码"
                             }
@@ -370,14 +407,14 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
     // Track real elapsed reading time instead of hardcoded minutes
     var readerOpenTime by remember { mutableLongStateOf(0L) }
-    var lastProgressTime by remember { mutableLongStateOf(0L) }
+    var readerOpenPage by remember { mutableIntStateOf(0) }
     val readerSnackbarHostState = remember { SnackbarHostState() }
 
     if (readerState.isOpen && tab != Tab.BOOKMARKS_NOTES) {
         // Record reader open time when first opened
         if (readerOpenTime == 0L) {
             readerOpenTime = System.currentTimeMillis()
-            lastProgressTime = readerOpenTime
+            readerOpenPage = readerState.item?.currentPage ?: 1
         }
 
         LaunchedEffect(readerState.item) {
@@ -404,13 +441,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             repository.updateReadingProgress(uid, item.bookId, currentProgress, currentPage)
                             sessionStore.addReadingHistory(item.title, currentProgress, currentPage, totalPages.coerceAtLeast(1))
                             shelfRefreshKey++
-                            repository.recordSession(uid, item.bookId, minutes = elapsedMin, pagesRead = (currentPage - (item.currentPage / 2).coerceAtLeast(1)).coerceAtLeast(1))
+                            repository.recordSession(uid, item.bookId, minutes = elapsedMin, pagesRead = (currentPage - readerOpenPage).coerceAtLeast(1))
                             WebSocketManager.sendBuddyProgress(item.bookId, uid, currentProgress, currentPage)
                             AnalyticsTracker.read(item.bookId, "reader_back", currentProgress, currentPage)
                         }
                         readerVm.close()
                         readerOpenTime = 0L
-                        lastProgressTime = 0L
+                        readerOpenPage = 0
                     }
                 },
                 title = readerState.item?.title ?: "标题",
@@ -419,9 +456,6 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 onProgressChange = { newProgress ->
                     readerVm.updateProgress(newProgress)
                     val updatedItem = readerVm.uiState.value.item ?: return@ReaderScreen
-                    val now = System.currentTimeMillis()
-                    val elapsedMin = ((now - lastProgressTime) / 60000).toInt().coerceAtLeast(1)
-                    lastProgressTime = now
                     // Save locally synchronously — must survive app kill
                     sessionStore.saveLocalReadingProgress(updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
                     // Also keep FeedViewModel shelf in sync (in-memory backup)
@@ -429,7 +463,6 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     scope.launch {
                         val uid = profileUiState.user?.id ?: 0L
                         repository.updateReadingProgress(uid, updatedItem.bookId, updatedItem.progress, updatedItem.currentPage)
-                        repository.recordSession(uid, updatedItem.bookId, minutes = elapsedMin, pagesRead = 1)
                         WebSocketManager.sendBuddyProgress(updatedItem.bookId, uid, updatedItem.progress, updatedItem.currentPage)
                     }
                 },
@@ -482,8 +515,17 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
     val showMainScaffold = tab in setOf(
         Tab.HOME, Tab.SHELF, Tab.AI, Tab.COMMUNITY, Tab.DETAIL, Tab.PROFILE,
-        Tab.ADMIN
+        Tab.BATTLE
     )
+
+    // Redirect admin users to admin dashboard on first login
+    var adminRedirectDone by remember { mutableStateOf(false) }
+    LaunchedEffect(profileUiState.user?.id) {
+        if (!adminRedirectDone && profileUiState.user != null) {
+            adminRedirectDone = true
+            if (profileUiState.user?.role == "admin") tab = Tab.ADMIN
+        }
+    }
 
     LaunchedEffect(token, profileUiState.user) {
         if (!token.isNullOrBlank()) {
@@ -494,7 +536,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     profileVm.load(userId)
                 }
             } else {
-                val userId = profileUiState.user!!.id
+                val userId = profileUiState.user?.id ?: return@LaunchedEffect
                 vm.setFeedMode("推荐", userId)
                 repository.streamNotifications(userId) {
                     profileVm.loadNotifications(userId)
@@ -513,17 +555,53 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         }
     }
 
-    // Listen for WebSocket notification events
-    LaunchedEffect(Unit) {
+    // Track app lifecycle for showing system notifications when backgrounded
+    var isAppInForeground by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            isAppInForeground = when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> true
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> false
+                else -> isAppInForeground
+            }
+        }
+        activity.lifecycle.addObserver(observer)
+        onDispose { activity.lifecycle.removeObserver(observer) }
+    }
+
+    // Listen for WebSocket notification events — show system push when backgrounded
+    LaunchedEffect(isAppInForeground) {
         WebSocketManager.notificationEvents.collect { event ->
             val type = event["type"] as? String ?: return@collect
+            val content = event["content"] as? String ?: ""
             when (type) {
                 "new_post" -> {
                     profileVm.loadNotifications(profileUiState.user?.id ?: 0L)
-                    snackbarHostState.showSnackbar("社区有新动态")
+                    if (!isAppInForeground) {
+                        NotificationHelper.showPushNotification(
+                            activity, "社区有新动态", content,
+                            NotificationHelper.CHANNEL_NOTIFICATIONS
+                        )
+                    } else {
+                        snackbarHostState.showSnackbar("社区有新动态")
+                    }
                 }
                 "notification" -> {
                     profileVm.loadNotifications(profileUiState.user?.id ?: 0L)
+                    if (!isAppInForeground && content.isNotBlank()) {
+                        NotificationHelper.showPushNotification(
+                            activity, "Bookmate", content,
+                            NotificationHelper.CHANNEL_NOTIFICATIONS
+                        )
+                    }
+                }
+                else -> {
+                    if (!isAppInForeground && content.isNotBlank()) {
+                        NotificationHelper.showPushNotification(
+                            activity, "Bookmate", content,
+                            NotificationHelper.CHANNEL_NOTIFICATIONS
+                        )
+                    }
                 }
             }
         }
@@ -583,7 +661,15 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     val serverTitles = serverItems.map { it.title }.toSet()
                     serverItems + localItems.filter { it.title !in serverTitles }
                 },
-                onDelete = { id -> repository.deleteHistory(id) },
+                onDelete = { id ->
+                    if (id < 0) {
+                        // Local-only entry: remove from local storage
+                        val index = (-id - 1).toInt()
+                        sessionStore.deleteReadingHistoryItem(index)
+                    } else {
+                        repository.deleteHistory(id)
+                    }
+                },
                 onEdit = { id, title, progress -> 
                     repository.updateHistory(id, title, progress.ifBlank { "未读" }) != null 
                 }
@@ -693,7 +779,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 onPublish = { content, bookId ->
                     scope.launch {
                         val uid = profileUiState.user?.id ?: 0L
-                        repository.createPost(content, userId = uid, bookId = bookId)
+                        val uname = profileUiState.user?.username ?: "书友"
+                        repository.createPost(content, userId = uid, bookId = bookId, authorName = uname)
                         repository.checkAchievements(uid)
                         AnalyticsTracker.post("create", contentLength = content.length)
                         vm.refresh()
@@ -742,6 +829,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     selectedPostId = it.id
                     tab = Tab.POST_DETAIL
                 },
+                onUserClick = { user ->
+                    selectedUserId = user.id
+                    previousTab = tab
+                    tab = Tab.USER_PROFILE
+                },
                 searchHistory = searchHistory,
                 onSaveHistory = {
                     val current = sessionStore.getSearchHistory().toMutableList()
@@ -788,7 +880,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                     sessionStore.saveLikedPostIds(likedPostIds.toList())
                                     vm.updatePostLikes(post.id, resp.data.likes)
                                 } else {
-                                    snackbarHostState.showSnackbar(resp.message ?: "操作失败")
+                                    snackbarHostState.showSnackbar(resp.message)
                                 }
                                 busyPostActions = busyPostActions - key
                             }
@@ -824,7 +916,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             ShareCompat.IntentBuilder(activity)
                                 .setType("text/plain")
                                 .setSubject("书友社区动态")
-                                .setText("${post.content.take(50)}...\n\n打开书友App查看详情：bookmate://post/${post.id}")
+                                .setText("${post.content.take(50)}...\n\n打开书友App查看详情：http://[REDACTED-SERVER-IP]:8080/post/${post.id}")
                                 .setChooserTitle("分享到")
                                 .startChooser()
                             scope.launch {
@@ -910,6 +1002,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         }
                         "follow" -> {
                             notification.fromUserId?.let { uid ->
+                                selectedUserId = uid
+                                previousTab = tab
                                 tab = Tab.USER_PROFILE
                             }
                         }
@@ -1003,7 +1097,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                     OutlinedTextField(value = groupName, onValueChange = { groupName = it }, label = { Text("小组名称") }, modifier = Modifier.fillMaxWidth())
                                     OutlinedTextField(value = groupDesc, onValueChange = { groupDesc = it }, label = { Text("小组简介") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
                                     OutlinedTextField(value = groupBook, onValueChange = { groupBook = it }, label = { Text("共读书籍（选填）") }, modifier = Modifier.fillMaxWidth())
-                                    if (groupError != null) Text(groupError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                    groupError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                                 }
                             },
                             confirmButton = {
@@ -1049,12 +1143,12 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     if (showCreateChallengeDialog) {
                         var ct by remember { mutableStateOf("") }
                         var cd by remember { mutableStateOf("") }
-                        var ctarget by remember { mutableStateOf("") }
+                        var challengeTarget by remember { mutableStateOf("") }
                         var cs by remember { mutableStateOf("") }
                         var ce by remember { mutableStateOf("") }
                         var ccat by remember { mutableStateOf("综合") }
                         var cl by remember { mutableStateOf(false) }
-                        var cerr by remember { mutableStateOf<String?>(null) }
+                        var challengeError by remember { mutableStateOf<String?>(null) }
                         AlertDialog(
                             onDismissRequest = { showCreateChallengeDialog = false },
                             title = { Text("发起阅读挑战") },
@@ -1062,7 +1156,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                                     OutlinedTextField(value = ct, onValueChange = { ct = it }, label = { Text("挑战名称") }, modifier = Modifier.fillMaxWidth())
                                     OutlinedTextField(value = cd, onValueChange = { cd = it }, label = { Text("挑战描述") }, modifier = Modifier.fillMaxWidth(), maxLines = 2)
-                                    OutlinedTextField(value = ctarget, onValueChange = { ctarget = it.filter { c -> c.isDigit() } }, label = { Text("目标阅读本数") }, modifier = Modifier.fillMaxWidth())
+                                    OutlinedTextField(value = challengeTarget, onValueChange = { challengeTarget = it.filter { c -> c.isDigit() } }, label = { Text("目标阅读本数") }, modifier = Modifier.fillMaxWidth())
                                     OutlinedTextField(value = cs, onValueChange = { cs = it }, label = { Text("开始日期 (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
                                     OutlinedTextField(value = ce, onValueChange = { ce = it }, label = { Text("结束日期 (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
                                     Text("挑战类别", style = MaterialTheme.typography.labelMedium)
@@ -1071,15 +1165,15 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                             FilterChip(selected = ccat == cat, onClick = { ccat = cat }, label = { Text(cat, fontSize = 12.sp) })
                                         }
                                     }
-                                    if (cerr != null) Text(cerr!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                    challengeError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                                 }
                             },
                             confirmButton = {
                                 TextButton(onClick = {
-                                    if (ct.isBlank()) { cerr = "请输入挑战名称"; return@TextButton }
-                                    val target = ctarget.toIntOrNull()
-                                    if (target == null || target <= 0) { cerr = "请输入有效的目标本数"; return@TextButton }
-                                    if (cs.isBlank() || ce.isBlank()) { cerr = "请输入开始和结束日期"; return@TextButton }
+                                    if (ct.isBlank()) { challengeError = "请输入挑战名称"; return@TextButton }
+                                    val target = challengeTarget.toIntOrNull()
+                                    if (target == null || target <= 0) { challengeError = "请输入有效的目标本数"; return@TextButton }
+                                    if (cs.isBlank() || ce.isBlank()) { challengeError = "请输入开始和结束日期"; return@TextButton }
                                     scope.launch {
                                         cl = true
                                         val result = repository.createChallenge(com.bookmate.app.data.remote.CreateChallengeRequest(
@@ -1092,7 +1186,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                             showCreateChallengeDialog = false
                                             snackbarHostState.showSnackbar("挑战创建成功")
                                             challenges = repository.getReadingChallenges(profileUiState.user?.id ?: 0L)
-                                        } else { cerr = "创建失败，请稍后重试" }
+                                        } else { challengeError = "创建失败，请稍后重试" }
                                     }
                                 }, enabled = !cl) { Text(if (cl) "创建中..." else "创建") }
                             },
@@ -1113,7 +1207,14 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 onBack = { tab = Tab.PROFILE },
                 onUserClick = { uid ->
                     selectedUserId = uid
+                    previousTab = tab
                     tab = Tab.USER_PROFILE
+                },
+                onMessageClick = { partnerId, partnerName ->
+                    selectedChatPartnerId = partnerId
+                    selectedChatPartnerName = partnerName
+                    previousTab = tab
+                    tab = Tab.CHAT
                 },
                 loadFollowing = { repository.getFollowing(it) },
                 loadFollowers = { repository.getFollowers(it) }
@@ -1124,11 +1225,18 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     UserProfileScreen(
                         userId = targetUid,
                         currentUserId = profileUiState.user?.id ?: 0L,
-                        onBack = { tab = Tab.FOLLOW_LIST },
+                        onBack = { tab = previousTab },
                         repository = repository,
                         onPostClick = { postId ->
                             selectedPostId = postId
+                            previousTab = tab
                             tab = Tab.POST_DETAIL
+                        },
+                        onMessageClick = { partnerId, partnerName ->
+                            selectedChatPartnerId = partnerId
+                            selectedChatPartnerName = partnerName
+                            previousTab = previousTab
+                            tab = Tab.CHAT
                         }
                     )
                 } else {
@@ -1143,6 +1251,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 userId = profileUiState.user?.id ?: 0L,
                 onBack = { tab = Tab.HOME },
                 repository = repository
+            )
+            Tab.ADMIN -> AdminScreen(
+                onBack = { tab = Tab.PROFILE },
+                repository = repository,
+                userId = profileUiState.user?.id ?: 0L
             )
             Tab.EDIT_PROFILE -> EditProfileScreen(
                 currentName = profileUiState.user?.username ?: "",
@@ -1165,6 +1278,23 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         }
                     }
                 }
+            )
+            Tab.CONVERSATIONS -> ConversationListScreen(
+                userId = profileUiState.user?.id ?: 0L,
+                onBack = { tab = Tab.PROFILE },
+                onChatClick = { partnerId, partnerName ->
+                    selectedChatPartnerId = partnerId
+                    selectedChatPartnerName = partnerName
+                    tab = Tab.CHAT
+                },
+                repository = repository
+            )
+            Tab.CHAT -> ChatScreen(
+                userId = profileUiState.user?.id ?: 0L,
+                partnerId = selectedChatPartnerId,
+                partnerName = selectedChatPartnerName,
+                onBack = { tab = Tab.CONVERSATIONS },
+                repository = repository
             )
             else -> Unit
         }
@@ -1319,9 +1449,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (changePwdError != null) {
-                        Text(changePwdError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                    }
+                    changePwdError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
@@ -1602,7 +1730,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     OutlinedTextField(value = pros, onValueChange = { pros = it }, label = { Text("优点") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = cons, onValueChange = { cons = it }, label = { Text("不足") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = suitableFor, onValueChange = { suitableFor = it }, label = { Text("适合人群") }, modifier = Modifier.fillMaxWidth())
-                    if (reviewError != null) Text(reviewError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    reviewError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
@@ -1722,9 +1850,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     }
 
                     // 当前书籍的伙伴进度
-                    if (buddyPartnerProgress != null && buddyPartnerProgress!!.progress > 0) {
-                        Text("当前共读伙伴：${buddyPartnerProgress!!.username}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("伙伴进度：${buddyPartnerProgress!!.progress}%（第${buddyPartnerProgress!!.currentPage}页）")
+                    buddyPartnerProgress?.let { progress ->
+                        if (progress.progress > 0) {
+                            Text("当前共读伙伴：${progress.username}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text("伙伴进度：${progress.progress}%（第${progress.currentPage}页）")
+                        }
                         Spacer(Modifier.height(8.dp))
                         HorizontalDivider()
                         Spacer(Modifier.height(8.dp))
@@ -1737,7 +1867,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         label = { Text("输入好友的用户ID") },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (buddyError != null) Text(buddyError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    buddyError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
@@ -1869,6 +1999,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     }
                     HomeScreen(
                         books = filteredBooks,
+                        loading = state.loading,
+                        isRefreshing = state.loading && state.books.isNotEmpty(),
+                        onRefresh = { vm.refresh() },
                         selectedCategory = selectedCategory,
                         categories = categories,
                         onBookClick = {
@@ -1898,7 +2031,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         },
                         onCategoryClick = { category ->
                             selectedCategory = category
-                        }
+                        },
+                        onBattleClick = { tab = Tab.BATTLE }
                     )
                 }
 
@@ -1917,6 +2051,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     }
                     ShelfScreen(
                     shelf = mergedShelf,
+                    loading = state.loading,
+                    isRefreshing = state.loading && state.shelf.isNotEmpty(),
+                    onRefresh = { vm.refresh(); shelfRefreshKey++ },
                     listMode = shelfListMode,
                     onToggleMode = { shelfListMode = !shelfListMode },
                     onStartReader = { item ->
@@ -1984,7 +2121,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             val history = aiMessages.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
                             var streamResult: String? = null
                             try {
-                                withContext(Dispatchers.IO) {
+                                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
                                     val fullText = StringBuilder()
                                     var lastFlush = System.currentTimeMillis()
                                     val result = repository.chatStream(prompt, history) { delta ->
@@ -2020,7 +2157,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 streamResult = null
                             }
                             if (streamResult.isNullOrBlank()) {
-                                val fallback = repository.chat(prompt, history)
+                                val fallback = withContext(kotlinx.coroutines.NonCancellable) { repository.chat(prompt, history) }
                                 val idx = aiMessages.lastIndex
                                 if (idx >= 0 && aiMessages[idx].role == "assistant") {
                                     val updated = aiMessages.toMutableList()
@@ -2071,7 +2208,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 val history = aiMessages.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
                                 var streamResult: String? = null
                                 try {
-                                    withContext(Dispatchers.IO) {
+                                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
                                         val batchBuffer = StringBuilder()
                                         var lastFlush = System.currentTimeMillis()
                                         val result = repository.chatStream(msg, history) { delta ->
@@ -2108,7 +2245,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                     streamResult = null
                                 }
                                 if (streamResult.isNullOrBlank()) {
-                                    val fallback = repository.chat(msg, history)
+                                    val fallback = withContext(kotlinx.coroutines.NonCancellable) { repository.chat(msg, history) }
                                     val idx = aiMessages.lastIndex
                                     if (idx >= 0 && aiMessages[idx].role == "assistant") {
                                         val updated = aiMessages.toMutableList()
@@ -2156,7 +2293,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 aiMessages = aiMessages + AiChatUi("assistant", "")
                                 val history = aiMessages.takeLast(12).map { AiMessage(role = it.role, content = it.text) }
                                 var streamResult: String? = null
-                                withContext(Dispatchers.IO) {
+                                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
                                     val batchBuffer = StringBuilder()
                                     var lastFlush = System.currentTimeMillis()
                                     val result = repository.chatStream(prompt, history) { delta ->
@@ -2284,7 +2421,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                                 vm.updatePostLikes(postId, resp.data.likes)
                                 snackbarHostState.showSnackbar(if (isLiked) "已取消点赞" else "已点赞")
                             } else {
-                                snackbarHostState.showSnackbar(resp.message ?: "操作失败")
+                                snackbarHostState.showSnackbar(resp.message)
                             }
                             busyPostActions = busyPostActions - key
                         }
@@ -2344,7 +2481,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         ShareCompat.IntentBuilder(activity)
                             .setType("text/plain")
                             .setSubject("书友社区动态")
-                            .setText("${post?.content?.take(50) ?: ""}...\n\n打开书友App查看详情：bookmate://post/$postId")
+                            .setText("${post?.content?.take(50) ?: ""}...\n\n打开书友App查看详情：http://[REDACTED-SERVER-IP]:8080/post/$postId")
                             .setChooserTitle("分享到")
                             .startChooser()
                     },
@@ -2371,8 +2508,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             buddyPartnerProgress = repository.getPartnerProgress(detail.id, profileUiState.user?.id ?: 0L)
                         }
                     }
+                    var aiSummaryText by remember { mutableStateOf(detail.aiSummary) }
+                    var aiSummaryLoading by remember { mutableStateOf(false) }
+                    LaunchedEffect(detail.id) { aiSummaryText = detail.aiSummary }
                     DetailScreen(
-                        detail = detail,
+                        detail = detail.copy(aiSummary = aiSummaryText),
                         onBack = { tab = Tab.HOME },
                         onStartReader = {
                             val existing = state.shelf.firstOrNull { it.bookId == detail.id }
@@ -2417,7 +2557,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             ShareCompat.IntentBuilder(activity)
                                 .setType("text/plain")
                                 .setSubject("推荐书籍：${detail.title}")
-                                .setText("我正在看《${detail.title}》，作者：${detail.author}\n\n你也来看看吧！\nbookmate://post/${detail.id}")
+                                .setText("我正在看《${detail.title}》，作者：${detail.author}\n\n你也来看看吧！\nhttp://[REDACTED-SERVER-IP]:8080/book/${detail.id}")
                                 .setChooserTitle("分享到")
                                 .startChooser()
                         },
@@ -2449,7 +2589,32 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         onWriteReview = { showWriteReviewDialog = true },
                         onBuddyRead = { showBuddyReadDialog = true },
                         reviews = detailReviews,
-                        reviewStats = detailReviewStats
+                        reviewStats = detailReviewStats,
+                        onRegenerateSummary = {
+                            scope.launch {
+                                if (detail.id <= 0) return@launch
+                                aiSummaryLoading = true
+                                val result = repository.bookSummary(detail.id)
+                                if (result != null) {
+                                    aiSummaryText = result
+                                } else {
+                                    snackbarHostState.showSnackbar("AI摘要生成失败，请稍后重试")
+                                }
+                                aiSummaryLoading = false
+                            }
+                        },
+                        aiSummaryLoading = aiSummaryLoading,
+                        onGenerateReview = { style ->
+                            scope.launch {
+                                if (detail.id <= 0) return@launch
+                                aiSummaryLoading = true
+                                val result = repository.bookReview(detail.id, style)
+                                if (result != null) {
+                                    aiSummaryText = "[${style}风格书评]\n\n$result"
+                                }
+                                aiSummaryLoading = false
+                            }
+                        }
                     )
                 }
 
@@ -2541,6 +2706,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     onFollowing = {
                         tab = Tab.FOLLOW_LIST
                     },
+                    onMessages = { tab = Tab.CONVERSATIONS },
+                    messageUnread = unreadMsgCount,
                     onChangePassword = { showChangePasswordDialog = true },
                     onShelfSummary = {
                         scope.launch {
@@ -2606,12 +2773,6 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         }
                     )
 
-                Tab.ADMIN -> AdminScreen(
-                    onBack = { tab = Tab.PROFILE },
-                    repository = repository,
-                    userId = profileUiState.user?.id ?: 0L
-                )
-
                 Tab.RECOMMEND_DETAIL -> RecommendDetailScreen(
                     type = recommendType,
                     userId = profileUiState.user?.id ?: 0L,
@@ -2633,7 +2794,13 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     onBack = { tab = Tab.PROFILE },
                     onUserClick = { uid ->
                         selectedUserId = uid
+                        previousTab = tab
                         tab = Tab.USER_PROFILE
+                    },
+                    onMessageClick = { partnerId, partnerName ->
+                        selectedChatPartnerId = partnerId
+                        selectedChatPartnerName = partnerName
+                        tab = Tab.CHAT
                     },
                     loadFollowing = { repository.getFollowing(it) },
                     loadFollowers = { repository.getFollowers(it) }
@@ -2645,11 +2812,16 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         UserProfileScreen(
                             userId = targetUid,
                             currentUserId = profileUiState.user?.id ?: 0L,
-                            onBack = { tab = Tab.FOLLOW_LIST },
+                            onBack = { tab = previousTab },
                             repository = repository,
                             onPostClick = { postId ->
                                 selectedPostId = postId
                                 tab = Tab.POST_DETAIL
+                            },
+                            onMessageClick = { partnerId, partnerName ->
+                                selectedChatPartnerId = partnerId
+                                selectedChatPartnerName = partnerName
+                                tab = Tab.CHAT
                             }
                         )
                     } else {
@@ -2658,6 +2830,43 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             tab = Tab.FOLLOW_LIST
                         }
                     }
+                }
+
+                Tab.BATTLE -> {
+                    var battleData by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+                    var battleLoading by remember { mutableStateOf(true) }
+                    LaunchedEffect(Unit) {
+                        battleLoading = true
+                        battleData = repository.getCurrentBattles()
+                        battleLoading = false
+                    }
+                    BookBattleScreen(
+                        battles = battleData.map { mapToBattleUi(it) },
+                        loading = battleLoading,
+                        onBack = { tab = Tab.HOME },
+                        onVote = { battleId, side ->
+                            scope.launch {
+                                try {
+                                    val result = repository.voteBattle(battleId, side)
+                                    if (result != null) {
+                                        battleData = repository.getCurrentBattles()
+                                        snackbarHostState.showSnackbar("投票成功！")
+                                    } else {
+                                        snackbarHostState.showSnackbar("投票失败，请稍后重试")
+                                    }
+                                } catch (e: Exception) {
+                                    snackbarHostState.showSnackbar("投票异常: ${e.message}")
+                                }
+                            }
+                        },
+                        onRefresh = {
+                            scope.launch {
+                                battleLoading = true
+                                battleData = repository.refreshBattles()
+                                battleLoading = false
+                            }
+                        }
+                    )
                 }
 
                 else -> Unit
@@ -2688,7 +2897,7 @@ private fun SplashScreen(onFinished: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Outlined.MenuBook,
+                Icons.AutoMirrored.Outlined.MenuBook,
                 contentDescription = null,
                 modifier = Modifier.size(88.dp),
                 tint = MaterialTheme.colorScheme.onPrimary
@@ -2698,7 +2907,7 @@ private fun SplashScreen(onFinished: () -> Unit) {
                 "Bookmate",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
-                fontFamily = FontFamily.Serif
+                fontFamily = FontFamily.Default
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -2744,4 +2953,24 @@ private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
             label = { Text("我的") }
         )
     }
+}
+
+private fun mapToBattleUi(map: Map<String, Any>): BattleUi {
+    return BattleUi(
+        id = (map["id"] as? Number)?.toLong() ?: 0L,
+        title = map["title"] as? String ?: "",
+        votesA = (map["votesA"] as? Number)?.toInt() ?: 0,
+        votesB = (map["votesB"] as? Number)?.toInt() ?: 0,
+        percentA = (map["percentA"] as? Number)?.toInt() ?: 50,
+        percentB = (map["percentB"] as? Number)?.toInt() ?: 50,
+        totalVotes = (map["totalVotes"] as? Number)?.toInt() ?: 0,
+        bookATitle = map["bookATitle"] as? String ?: "",
+        bookAAuthor = map["bookAAuthor"] as? String ?: "",
+        bookACoverUrl = map["bookACoverUrl"] as? String ?: "",
+        bookBTitle = map["bookBTitle"] as? String ?: "",
+        bookBAuthor = map["bookBAuthor"] as? String ?: "",
+        bookBCoverUrl = map["bookBCoverUrl"] as? String ?: "",
+        active = map["active"] as? Boolean ?: true,
+        myVote = map["myVote"] as? String
+    )
 }

@@ -1,3 +1,11 @@
+/**
+ * 书友共读榜（全部）屏幕
+ *
+ * 该文件定义了 BookMate 应用中"书友共读榜"完整列表的 UI 组件。
+ * 以垂直滚动列表形式展示所有书籍，每本书显示封面、书名、作者、
+ * 评分和阅读人数，并提供查看详情按钮。
+ * 空状态下显示 4 个骨架占位卡。
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -21,6 +29,17 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.bookmate.app.data.model.BookDto
 
+/**
+ * 书友共读榜全部书籍列表屏幕
+ *
+ * 展示完整的书籍列表，每本书显示封面缩略图、书名、作者、评分和阅读人数。
+ * 点击书名或"查看"按钮可跳转到书籍详情。
+ *
+ * @param books 书籍数据列表
+ * @param onBack 返回回调
+ * @param onBookClick 点击书籍的回调（传入完整 BookDto）
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookListScreen(
@@ -37,6 +56,7 @@ fun BookListScreen(
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 顶部导航栏：透明背景
         TopAppBar(
             title = {
                 Text(
@@ -56,6 +76,7 @@ fun BookListScreen(
         )
 
         if (books.isEmpty()) {
+            // 空状态：显示 4 个骨架占位卡片（灰色矩形）
             repeat(4) {
                 Box(
                     Modifier
@@ -66,6 +87,7 @@ fun BookListScreen(
                 )
             }
         } else {
+            // 书籍列表
             books.forEach { book ->
                 Card(
                     shape = RoundedCornerShape(12.dp),
@@ -78,6 +100,7 @@ fun BookListScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        // 书籍封面缩略图
                         AsyncImage(
                             model = book.coverUrl,
                             contentDescription = null,
@@ -86,6 +109,7 @@ fun BookListScreen(
                                 .height(88.dp)
                                 .clip(RoundedCornerShape(8.dp))
                         )
+                        // 书籍信息：书名（可点击）、作者、评分和阅读人数
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { onBookClick(book) }, contentPadding = PaddingValues(0.dp)) {
                                 Text(book.title, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
@@ -93,6 +117,7 @@ fun BookListScreen(
                             Text(book.author, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                             Text("评分 ${book.rating} · 读?${book.readerCount}", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
                         }
+                        // "查看"按钮：全圆角药丸形
                         OutlinedButton(
                             onClick = { onBookClick(book) },
                             shape = RoundedCornerShape(999.dp),

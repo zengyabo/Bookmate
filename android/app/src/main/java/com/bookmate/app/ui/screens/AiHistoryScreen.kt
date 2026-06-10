@@ -1,3 +1,14 @@
+/**
+ * AI 对话历史屏幕
+ *
+ * 该文件定义了 BookMate 应用中查看和管理 AI 对话历史的 UI 组件。
+ * 用户可以查看所有历史对话会话，点击进入会话详情，删除不需要的会话，
+ * 或创建新的 AI 对话。
+ *
+ * 主要组件包括：
+ * - AiSessionUi: AI 会话的 UI 数据模型
+ * - AiHistoryScreen: AI 对话历史主屏幕
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -18,8 +29,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/**
+ * AI 对话会话的 UI 数据模型
+ *
+ * @param id 会话唯一标识符
+ * @param title 会话标题（如首条消息摘要）
+ * @param lastMessage 最后一条消息的预览文本
+ * @param messageCount 该会话的消息总数
+ * @param updatedAt 最后更新时间
+ */
 data class AiSessionUi( val id: Long, val title: String, val lastMessage: String, val messageCount: Int, val updatedAt: String )
 
+/**
+ * AI 对话历史主屏幕
+ *
+ * 以列表形式展示所有历史 AI 对话会话。
+ * 空状态提示用户开始新对话，列表状态支持点击查看、删除操作。
+ * 顶栏右侧提供"新建对话"按钮。
+ *
+ * @param sessions AI 会话列表
+ * @param onBack 返回回调
+ * @param onSessionClick 点击会话卡片时的回调，参数为会话 ID
+ * @param onDeleteSession 删除会话的回调，参数为会话 ID
+ * @param onNewSession 创建新对话的回调
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiHistoryScreen(
@@ -31,6 +66,7 @@ fun AiHistoryScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 顶部导航栏：标题 + 新建按钮
         TopAppBar(
             title = { Text("AI 对话历史") },
             navigationIcon = {
@@ -47,6 +83,7 @@ fun AiHistoryScreen(
         )
 
         if (sessions.isEmpty()) {
+            // 空状态：提示没有对话历史，引导开始新对话
             Box(
                 Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -72,6 +109,7 @@ fun AiHistoryScreen(
                 }
             }
         } else {
+            // 会话列表
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -81,7 +119,7 @@ fun AiHistoryScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSessionClick(session.id) },
+                            .clickable { onSessionClick(session.id) }, // 点击进入会话详情
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
@@ -95,6 +133,7 @@ fun AiHistoryScreen(
                                 Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                // 标题行：会话标题 + 更新时间
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,6 +155,7 @@ fun AiHistoryScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                     )
                                 }
+                                // 最后一条消息预览（最多2行）
                                 if (session.lastMessage.isNotEmpty()) {
                                     Text(
                                         session.lastMessage,
@@ -126,6 +166,7 @@ fun AiHistoryScreen(
                                         lineHeight = 20.sp
                                     )
                                 }
+                                // 底部行：消息数 + 删除按钮
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -144,6 +185,7 @@ fun AiHistoryScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                             )
                                     }
+                                    // 删除按钮：红色图标
                                     IconButton(
                                         onClick = { onDeleteSession(session.id) },
                                         modifier = Modifier.size(24.dp)
@@ -164,4 +206,3 @@ fun AiHistoryScreen(
         }
     }
 }
-

@@ -1,3 +1,13 @@
+/**
+ * 书签与笔记屏幕
+ *
+ * 该文件定义了 BookMate 应用中"书签与笔记"功能的所有 UI 组件。
+ * 用户可以查看、搜索和筛选阅读时创建的书签和笔记，
+ * 支持按书籍筛选、Tab 切换书签/笔记视图，以及导出为 Markdown 格式。
+ * 主要组件包括：
+ * - BookmarksNotesScreen: 书签与笔记主屏幕
+ * - buildExportMarkdown: 构建 Markdown 导出文本的工具函数
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -30,6 +40,20 @@ import com.bookmate.app.ui.components.EmptyBookmarks
 import com.bookmate.app.ui.components.EmptySearch
 import com.bookmate.app.ui.components.EmptyStateBase
 
+/**
+ * 书签与笔记主屏幕
+ *
+ * 展示用户所有书签和笔记的列表，支持搜索、按书籍筛选和 Tab 切换。
+ * 点击书签或笔记卡片可跳转到对应页面。右上角提供导出按钮，
+ * 可将所有数据导出为 Markdown 格式文本。
+ *
+ * @param onBack 返回上一页的回调
+ * @param onJumpToPage 跳转到指定页码的回调，参数为页码
+ * @param loadBookmarksNotes 异步加载所有书签和笔记数据的挂起函数
+ * @param onDelete 删除指定书签/笔记的挂起函数，参数为 ID，返回是否成功
+ * @param onExport 导出数据的回调，参数为 Markdown 格式的字符串
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookmarksNotesScreen(
@@ -40,12 +64,16 @@ fun BookmarksNotesScreen(
     onExport: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    // 当前选中的 Tab：0=书签，1=笔记
     var selectedTab by remember { mutableStateOf(0) }
+    // 搜索关键词
     var searchQuery by remember { mutableStateOf("") }
+    // 使用 produceState 异步加载数据
     val dataState = produceState(initialValue = emptyList<com.bookmate.app.data.model.BookmarkNoteDto>()) {
         value = loadBookmarksNotes()
     }
     val allData = remember(dataState.value) { dataState.value }
+    // 根据搜索关键词过滤数据：匹配内容、笔记或书名
     val filtered = remember(allData, searchQuery) {
         if (searchQuery.isBlank()) allData
         else allData.filter {
@@ -54,18 +82,23 @@ fun BookmarksNotesScreen(
             it.bookTitle?.contains(searchQuery, ignoreCase = true) == true
         }
     }
+    // 可用的书籍列表（用于筛选芯片），去重排序
     val availableBooks = remember(allData) {
         allData.mapNotNull { it.bookTitle }.distinct().sorted()
     }
+    // 当前选中的书籍筛选（null 表示显示全部）
     var selectedBook by remember { mutableStateOf<String?>(null) }
+    // 最终展示的数据：先按搜索过滤，再按书籍筛选
     val displayData = remember(filtered, selectedBook) {
         if (selectedBook == null) filtered
         else filtered.filter { it.bookTitle == selectedBook }
     }
+    // 从展示数据中分离书签和笔记
     val displayBookmarks = remember(displayData) { displayData.filter { it.type == "bookmark" } }
     val displayNotes = remember(displayData) { displayData.filter { it.type == "note" } }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 顶部导航栏：标题 + 返回 + 导出按钮
         TopAppBar(
             title = { Text("书签与笔记", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Default) },
             navigationIcon = {
@@ -74,6 +107,7 @@ fun BookmarksNotesScreen(
                 }
             },
             actions = {
+                // 仅在有数据时显示导出按钮
                 if (allData.isNotEmpty()) {
                     IconButton(onClick = {
                         val md = buildExportMarkdown(allData)
@@ -86,6 +120,7 @@ fun BookmarksNotesScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
+        // 搜索输入框
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -103,6 +138,7 @@ fun BookmarksNotesScreen(
             shape = RoundedCornerShape(12.dp)
         )
 
+        // 书籍筛选芯片行：仅在有 2 本以上书时显示，可水平滚动
         if (availableBooks.size > 1) {
             Row(
                 modifier = Modifier
@@ -111,15 +147,17 @@ fun BookmarksNotesScreen(
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // "全部" 筛选芯片
                 FilterChip(
                     selected = selectedBook == null,
                     onClick = { selectedBook = null },
                     label = { Text("全部", fontSize = 12.sp) }
                 )
+                // 每本书一个筛选芯片，最多显示 8 本
                 availableBooks.take(8).forEach { book ->
                     FilterChip(
                         selected = selectedBook == book,
-                        onClick = { selectedBook = if (selectedBook == book) null else book },
+                        onClick = { selectedBook = if (selectedBook == book) null else book }, // 再次点击取消选中
                         label = { Text(book.take(10), fontSize = 12.sp) }
                     )
                 }
@@ -127,6 +165,7 @@ fun BookmarksNotesScreen(
             Spacer(Modifier.height(4.dp))
         }
 
+        // Tab 行：书签 / 笔记，显示各自数量
         TabRow(
             selectedTabIndex = selectedTab,
             containerColor = MaterialTheme.colorScheme.background,
@@ -157,6 +196,7 @@ fun BookmarksNotesScreen(
         }
 
         if (displayData.isEmpty()) {
+            // 空状态：区分搜索无结果、无书签、无笔记三种情况
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (searchQuery.isNotBlank()) {
                     EmptySearch(title = "没有找到匹配的内容", subtitle = "试试调整搜索关键词")
@@ -174,6 +214,7 @@ fun BookmarksNotesScreen(
         } else {
             when (selectedTab) {
                 0 -> {
+                    // 书签列表
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -183,7 +224,7 @@ fun BookmarksNotesScreen(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { bookmark.page?.let { onJumpToPage(it) } },
+                                    .clickable { bookmark.page?.let { onJumpToPage(it) } }, // 点击跳转到对应页码
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.surface
@@ -191,6 +232,7 @@ fun BookmarksNotesScreen(
                                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                             ) {
                                 Column(Modifier.padding(16.dp)) {
+                                    // 头部：图标 + 书名/页码 + 创建时间
                                     Row(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -213,6 +255,7 @@ fun BookmarksNotesScreen(
                                             }
                                             Spacer(Modifier.width(10.dp))
                                             Column {
+                                                // 书名（主色调）
                                                 if (!bookmark.bookTitle.isNullOrBlank()) {
                                                     Text(
                                                         "《${bookmark.bookTitle}》",
@@ -223,6 +266,7 @@ fun BookmarksNotesScreen(
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                                // 页码
                                                 Text(
                                                     "第 ${bookmark.page} 页",
                                                     fontSize = 13.sp,
@@ -231,6 +275,7 @@ fun BookmarksNotesScreen(
                                                 )
                                             }
                                         }
+                                        // 创建时间（取前10字符，即日期部分）
                                         Text(
                                             bookmark.createdAt.take(10),
                                             fontSize = 11.sp,
@@ -239,6 +284,7 @@ fun BookmarksNotesScreen(
                                         )
                                     }
                                     Spacer(Modifier.height(10.dp))
+                                    // 书签内容：浅色背景框
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
@@ -261,6 +307,7 @@ fun BookmarksNotesScreen(
                     }
                 }
                 1 -> {
+                    // 笔记列表
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -278,6 +325,7 @@ fun BookmarksNotesScreen(
                                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                             ) {
                                 Column(Modifier.padding(16.dp)) {
+                                    // 头部：图标 + 书名/页码 + 创建时间
                                     Row(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -300,6 +348,7 @@ fun BookmarksNotesScreen(
                                             }
                                             Spacer(Modifier.width(10.dp))
                                             Column {
+                                                // 书名（次要色）
                                                 if (!note.bookTitle.isNullOrBlank()) {
                                                     Text(
                                                         "《${note.bookTitle}》",
@@ -326,7 +375,7 @@ fun BookmarksNotesScreen(
                                         )
                                     }
                                     Spacer(Modifier.height(10.dp))
-                                    // Quote block for selected text
+                                    // 原文引用块：斜体样式，次要容器色背景
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
@@ -336,14 +385,15 @@ fun BookmarksNotesScreen(
                                     ) {
                                         Text(
                                             buildAnnotatedString {
+                                                // 使用 AnnotatedString 实现斜体引文效果
                                                 withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)) {
-                                                    append("“${note.content}”")
+                                                    append("\"${note.content}\"")
                                                 }
                                             },
                                             lineHeight = 22.sp
                                         )
                                     }
-                                    // Note content
+                                    // 用户笔记内容：左侧竖线装饰
                                     if (!note.note.isNullOrBlank()) {
                                         Spacer(Modifier.height(8.dp))
                                         Row {
@@ -374,6 +424,15 @@ fun BookmarksNotesScreen(
     }
 }
 
+/**
+ * 构建 Markdown 格式的导出文本
+ *
+ * 将书签和笔记数据格式化为 Markdown，分为"书签"和"笔记"两个章节，
+ * 末尾附加 BookMate 品牌标识。
+ *
+ * @param data 待导出的书签和笔记数据列表
+ * @return Markdown 格式的字符串，可直接分享或保存
+ */
 private fun buildExportMarkdown(data: List<com.bookmate.app.data.model.BookmarkNoteDto>): String {
     val bookmarks = data.filter { it.type == "bookmark" }
     val notes = data.filter { it.type == "note" }
@@ -381,6 +440,7 @@ private fun buildExportMarkdown(data: List<com.bookmate.app.data.model.BookmarkN
     sb.appendLine("# 我的阅读笔记")
     sb.appendLine()
 
+    // 书签章节
     if (bookmarks.isNotEmpty()) {
         sb.appendLine("## 书签")
         sb.appendLine()
@@ -392,6 +452,7 @@ private fun buildExportMarkdown(data: List<com.bookmate.app.data.model.BookmarkN
         }
     }
 
+    // 笔记章节
     if (notes.isNotEmpty()) {
         sb.appendLine("## 笔记")
         sb.appendLine()

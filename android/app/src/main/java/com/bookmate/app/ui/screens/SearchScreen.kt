@@ -1,3 +1,24 @@
+/**
+ * SearchScreen.kt — BookMate 搜索页面
+ *
+ * 本文件实现了应用内搜索功能的完整 UI，支持跨类型（书籍/帖子/用户）
+ * 的全文搜索。页面包含搜索历史、热门搜索推荐和分类结果展示。
+ *
+ * 页面状态转换：
+ * 1. 初始状态：显示搜索历史 + 热门搜索标签
+ * 2. 搜索中：显示加载指示器
+ * 3. 搜索完成（有结果）：显示分类标签页 + 结果列表
+ * 4. 搜索完成（无结果）：显示"未找到相关内容"空状态
+ *
+ * 设计理念：
+ * - 搜索栏集成在 TopAppBar 中，即点即搜
+ * - 支持键盘 IME Action 直接触发搜索（不需要额外按钮）
+ * - 搜索历史可引导用户快速重复之前的搜索
+ * - 热门搜索使用 FlowRow 流式布局，自动换行
+ * - 搜索结果按"全部/书籍/帖子/用户"四个标签页分类
+ * - "全部"标签页下按类型分组展示（分组标题 + 最多显示部分结果）
+ */
+
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -33,6 +54,29 @@ import com.bookmate.app.data.model.PostDto
 import com.bookmate.app.data.model.UserDto
 import com.bookmate.app.ui.viewmodel.SearchTab
 
+/**
+ * 搜索页面主组件
+ *
+ * 实现跨类型的搜索功能 UI，包含搜索历史、热门推荐和分类结果展示。
+ * 支持书籍、帖子和用户三种搜索类型的切换。
+ *
+ * @param onBack          返回上一页的回调
+ * @param onSearch        执行搜索的回调，传入搜索关键词
+ * @param bookResults     书籍搜索结果列表
+ * @param postResults     帖子搜索结果列表
+ * @param userResults     用户搜索结果列表
+ * @param activeTab       当前激活的搜索标签页（全部/书籍/帖子/用户）
+ * @param onTabChange     切换标签页的回调
+ * @param loading         是否正在搜索中
+ * @param onBookClick     点击某本搜索结果书籍的回调
+ * @param onPostClick     点击某条搜索结果帖子的回调
+ * @param onUserClick     点击某个搜索结果用户的回调
+ * @param searchHistory   搜索历史关键词列表
+ * @param onSaveHistory   保存搜索关键词到历史的回调
+ * @param onClearHistory  清空搜索历史的回调
+ * @param hotSearches     热门搜索关键词列表
+ * @param modifier        可选的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
@@ -53,22 +97,23 @@ fun SearchScreen(
     hotSearches: List<String> = emptyList(),
     modifier: Modifier = Modifier
 ) {
-    var query by remember { mutableStateOf("") }
-    var showHistory by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }          // 搜索输入框文本
+    var showHistory by remember { mutableStateOf(true) }  // 是否显示搜索历史区域（搜索完成后隐藏）
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Search bar
+        // ── 搜索栏（置于 TopAppBar 中） ──
         TopAppBar(
             title = {
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
                         query = it
-                        showHistory = it.isBlank()
+                        showHistory = it.isBlank()  // 输入清空时自动回到历史页
                     },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("搜索书籍、帖子、用户", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     trailingIcon = {
+                        // 输入非空时显示搜索和清除图标
                         if (query.isNotBlank()) {
                             Row {
                                 IconButton(onClick = {
@@ -95,6 +140,7 @@ fun SearchScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
                         onSearch = {
+                            // 键盘搜索键直接触发搜索
                             if (query.isNotBlank()) {
                                 onSaveHistory(query)
                                 onSearch(query)
@@ -113,16 +159,18 @@ fun SearchScreen(
         )
 
         if (loading) {
+            // ── 搜索加载中 ──
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else if (showHistory) {
-            // Search history and hot searches
+            // ── 搜索历史 + 热门搜索 ──
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // 搜索历史区域（仅在有历史记录时显示）
                 if (searchHistory.isNotEmpty()) {
                     item {
                         Row(
@@ -136,6 +184,7 @@ fun SearchScreen(
                             }
                         }
                     }
+                    // 历史记录条目：点击直接发起搜索
                     items(searchHistory) { history ->
                         Row(
                             modifier = Modifier
@@ -155,11 +204,13 @@ fun SearchScreen(
                     }
                 }
 
+                // 热门搜索区域
                 if (hotSearches.isNotEmpty()) {
                     item {
                         Text("热门搜索", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     item {
+                        // 使用 FlowRow 实现流式换行布局
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -185,10 +236,11 @@ fun SearchScreen(
                 }
             }
         } else {
+            // ── 搜索结果区域 ──
             val hasAnyResults = bookResults.isNotEmpty() || postResults.isNotEmpty() || userResults.isNotEmpty()
 
             if (!hasAnyResults) {
-                // Empty results
+                // 无结果空状态
                 Column(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -207,13 +259,14 @@ fun SearchScreen(
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Tabs
+                    // ── 分类标签页（可滚动） ──
+                    // 选中标签字重加粗、颜色变为主色
                     ScrollableTabRow(
                         selectedTabIndex = activeTab.ordinal,
                         containerColor = MaterialTheme.colorScheme.background,
                         contentColor = MaterialTheme.colorScheme.primary,
                         edgePadding = 16.dp,
-                        divider = {}
+                        divider = {}  // 不显示底部分割线
                     ) {
                         val tabLabels = listOf("全部", "书籍", "帖子", "用户")
                         tabLabels.forEachIndexed { index, label ->
@@ -232,23 +285,24 @@ fun SearchScreen(
                         }
                     }
 
-                    // Results
+                    // ── 搜索结果列表 ──
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Books
+                        // 书籍结果
                         if (activeTab == SearchTab.ALL || activeTab == SearchTab.BOOKS) {
                             if (bookResults.isNotEmpty()) {
                                 if (activeTab == SearchTab.ALL) {
+                                    // 全部标签下显示分组标题
                                     item { SectionHeader("书籍", bookResults.size) }
                                 }
                                 items(bookResults) { book -> BookResultCard(book, onBookClick) }
                             }
                         }
 
-                        // Posts
+                        // 帖子结果
                         if (activeTab == SearchTab.ALL || activeTab == SearchTab.POSTS) {
                             if (postResults.isNotEmpty()) {
                                 if (activeTab == SearchTab.ALL) {
@@ -258,7 +312,7 @@ fun SearchScreen(
                             }
                         }
 
-                        // Users
+                        // 用户结果
                         if (activeTab == SearchTab.ALL || activeTab == SearchTab.USERS) {
                             if (userResults.isNotEmpty()) {
                                 if (activeTab == SearchTab.ALL) {
@@ -274,6 +328,15 @@ fun SearchScreen(
     }
 }
 
+/**
+ * 分组标题组件
+ *
+ * 在"全部"标签页下用于区隔不同类型的结果。
+ * 显示类型名称和结果数量。
+ *
+ * @param title 类型名称（如"书籍"、"帖子"、"用户"）
+ * @param count 该类型结果数量
+ */
 @Composable
 private fun SectionHeader(title: String, count: Int) {
     Text(
@@ -285,6 +348,15 @@ private fun SectionHeader(title: String, count: Int) {
     )
 }
 
+/**
+ * 书籍搜索结果卡片
+ *
+ * 展示单本书籍的搜索结果，包含封面缩略图、书名、作者和评分信息。
+ * 采用横向布局（左封面 + 右信息）。
+ *
+ * @param book    搜索结果中的书籍数据
+ * @param onClick 点击该卡片时的回调
+ */
 @Composable
 private fun BookResultCard(book: BookDto, onClick: (BookDto) -> Unit) {
     Card(
@@ -293,6 +365,7 @@ private fun BookResultCard(book: BookDto, onClick: (BookDto) -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // 封面缩略图
             AsyncImage(
                 model = book.coverUrl,
                 contentDescription = null,
@@ -311,6 +384,15 @@ private fun BookResultCard(book: BookDto, onClick: (BookDto) -> Unit) {
     }
 }
 
+/**
+ * 帖子搜索结果卡片
+ *
+ * 展示单条帖子的搜索结果，包含作者、内容和互动数据。
+ * 内容最多截取 120 个字符。
+ *
+ * @param post    搜索结果中的帖子数据
+ * @param onClick 点击该卡片时的回调
+ */
 @Composable
 private fun PostResultCard(post: PostDto, onClick: (PostDto) -> Unit) {
     Card(
@@ -319,12 +401,14 @@ private fun PostResultCard(post: PostDto, onClick: (PostDto) -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 作者 + 时间
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.AutoMirrored.Outlined.Article, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Text(post.authorName ?: "用户", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 Text(post.createdAt.take(10), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
             }
+            // 内容摘要（最多 120 字符）
             Text(
                 post.content.take(120),
                 fontSize = 14.sp,
@@ -333,6 +417,7 @@ private fun PostResultCard(post: PostDto, onClick: (PostDto) -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 lineHeight = 20.sp
             )
+            // 互动数据（点赞数 + 评论数）
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.FavoriteBorder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
@@ -349,6 +434,15 @@ private fun PostResultCard(post: PostDto, onClick: (PostDto) -> Unit) {
     }
 }
 
+/**
+ * 用户搜索结果卡片
+ *
+ * 展示单个用户的搜索结果，包含头像、用户名、ID 和简介。
+ * 右侧有箭头图标表示可点击进入用户主页。
+ *
+ * @param user    搜索结果中的用户数据
+ * @param onClick 点击该卡片时的回调
+ */
 @Composable
 private fun UserResultCard(user: UserDto, onClick: (UserDto) -> Unit) {
     Card(
@@ -361,7 +455,7 @@ private fun UserResultCard(user: UserDto, onClick: (UserDto) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Avatar
+            // 头像：有图片用 AsyncImage，无图片用默认图标
             Box(
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
@@ -394,4 +488,3 @@ private fun UserResultCard(user: UserDto, onClick: (UserDto) -> Unit) {
         }
     }
 }
-

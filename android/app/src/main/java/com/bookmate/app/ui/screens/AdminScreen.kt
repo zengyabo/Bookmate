@@ -1,3 +1,26 @@
+/**
+ * 管理后台屏幕
+ *
+ * 该文件定义了 BookMate 应用中管理员后台的所有 UI 组件。
+ * 管理员可以通过 Tab 切换管理：概览、举报、动态、评论、用户、书籍和系统配置。
+ * 提供了数据统计仪表盘、举报处理、内容删除、用户角色管理、书籍管理和配置编辑等功能。
+ * 使用自定义的 AdminTheme 和 AdminColors 来区分管理界面与普通用户界面。
+ *
+ * 主要组件包括：
+ * - AdminScreen: 管理后台入口（包裹 AdminTheme）
+ * - AdminScreenContent: 管理后台主内容（Tab 路由 + 各功能面板）
+ * - DashboardTab: 数据概览仪表盘（2x2 统计卡片网格）
+ * - StatCard: 单个统计指标卡片
+ * - ReportsTab: 举报管理列表
+ * - PostsTab: 动态管理列表
+ * - CommentsTab: 评论管理列表
+ * - UsersTab: 用户管理列表（含角色设置）
+ * - BooksTab: 书籍管理列表（含添加书籍对话框）
+ * - AddBookDialog: 添加书籍的表单对话框
+ * - ConfigTab: 系统配置管理
+ * - PresetChip: 快速添加配置的预设芯片
+ * - AdminEmpty: 管理后台统一的空状态组件
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.animation.animateColorAsState
@@ -32,6 +55,15 @@ import com.bookmate.app.ui.theme.AdminColors
 import com.bookmate.app.ui.theme.AdminTheme
 import kotlinx.coroutines.launch
 
+/**
+ * 管理后台入口组件
+ *
+ * 包裹 AdminTheme 以提供管理后台专属的视觉风格和配色。
+ *
+ * @param onBack 返回上一页的回调
+ * @param repository 数据仓库实例
+ * @param userId 当前管理员用户 ID
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(
@@ -44,6 +76,17 @@ fun AdminScreen(
     }
 }
 
+/**
+ * 管理后台主内容区域
+ *
+ * 包含自定义顶栏（ADMIN 标识 + 运行状态）、可滚动 Tab 行和内容区。
+ * 7 个 Tab 页：概览、举报、动态、评论、用户、书籍、配置。
+ * 每个 Tab 在首次选中时通过 LaunchedEffect 自动加载数据。
+ *
+ * @param onBack 返回回调
+ * @param repository 数据仓库实例
+ * @param userId 管理员用户 ID
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminScreenContent(
@@ -51,10 +94,12 @@ private fun AdminScreenContent(
     repository: BookmateRepository,
     userId: Long
 ) {
+    // 当前选中的 Tab 索引
     var currentTab by remember { mutableStateOf(0) }
     val tabs = listOf("概览", "举报", "动态", "评论", "用户", "书籍", "配置")
     val scope = rememberCoroutineScope()
 
+    // 各 Tab 的数据状态
     var stats by remember { mutableStateOf<Map<String, Any>?>(null) }
     var reports by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var reportsLoading by remember { mutableStateOf(false) }
@@ -68,8 +113,10 @@ private fun AdminScreenContent(
     var booksLoading by remember { mutableStateOf(false) }
     var configs by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var configsLoading by remember { mutableStateOf(false) }
+    // 操作提示文本（2.5 秒后自动消失）
     var tip by remember { mutableStateOf<String?>(null) }
 
+    // 各 Tab 的数据加载函数
     fun loadStats() { scope.launch { stats = repository.getAdminStats(userId) } }
     fun loadReports() { scope.launch { reportsLoading = true; reports = repository.getAdminReports(userId); reportsLoading = false } }
     fun loadPosts() { scope.launch { postsLoading = true; posts = repository.getAdminPosts(userId); postsLoading = false } }
@@ -78,6 +125,7 @@ private fun AdminScreenContent(
     fun loadBooks() { scope.launch { booksLoading = true; books = repository.getAdminBooks(userId); booksLoading = false } }
     fun loadConfigs() { scope.launch { configsLoading = true; configs = repository.getSystemConfig(userId); configsLoading = false } }
 
+    // Tab 切换时自动加载对应数据
     LaunchedEffect(currentTab) {
         when (currentTab) {
             0 -> loadStats()
@@ -91,7 +139,7 @@ private fun AdminScreenContent(
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // ── Header bar (distinct from user-facing TopAppBar) ──
+        // 自定义顶栏：区别于普通用户界面的 TopAppBar
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 1.dp,
@@ -105,7 +153,7 @@ private fun AdminScreenContent(
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                // Admin badge
+                // ADMIN 身份徽章
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = AdminColors.badgeAdmin.copy(alpha = 0.12f)
@@ -116,7 +164,7 @@ private fun AdminScreenContent(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = AdminColors.badgeAdmin,
-                        letterSpacing = 1.sp
+                        letterSpacing = 1.sp // 字母间距增加以增强徽章感
                     )
                 }
                 Spacer(Modifier.width(10.dp))
@@ -127,7 +175,7 @@ private fun AdminScreenContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.weight(1f))
-                // Quick status dot
+                // 系统运行状态指示：绿色圆点 + "运行中"
                 Box(
                     Modifier.size(8.dp).clip(RoundedCornerShape(4.dp))
                         .background(AdminColors.statGreen)
@@ -140,7 +188,7 @@ private fun AdminScreenContent(
             }
         }
 
-        // ── Tab row (border-bottom style) ──
+        // 可滚动 Tab 行：7 个管理模块，选中项加粗 + 主色
         ScrollableTabRow(
             selectedTabIndex = currentTab,
             edgePadding = 16.dp,
@@ -176,7 +224,7 @@ private fun AdminScreenContent(
             }
         }
 
-        // ── Tip bar ──
+        // 操作提示条：绿色背景，2.5 秒自动消失
         tip?.let {
             Surface(
                 color = AdminColors.statGreen.copy(alpha = 0.08f),
@@ -191,7 +239,7 @@ private fun AdminScreenContent(
             LaunchedEffect(it) { kotlinx.coroutines.delay(2500); tip = null }
         }
 
-        // ── Content area ──
+        // 内容区：根据当前 Tab 显示对应面板
         Box(Modifier.fillMaxSize()) {
             when (currentTab) {
                 0 -> DashboardTab(stats)
@@ -222,10 +270,20 @@ private fun AdminScreenContent(
     }
 }
 
-// ──────────────────── Dashboard ────────────────────
+// ──────────────────── 数据概览仪表盘 ────────────────────
+
+/**
+ * 数据概览面板
+ *
+ * 以 2x2 网格展示核心统计指标：注册用户数、动态总数、评论总数、待处理举报数。
+ * 每个指标使用 StatCard 组件，配有图标和主题色。
+ *
+ * @param stats 统计数据的 Map，键为指标名，值为数值
+ */
 @Composable
 private fun DashboardTab(stats: Map<String, Any>?) {
     if (stats == null) {
+        // 加载中
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
@@ -235,7 +293,7 @@ private fun DashboardTab(stats: Map<String, Any>?) {
         Text("数据概览", fontWeight = FontWeight.Bold, fontSize = 20.sp,
             color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Default)
 
-        // 2x2 stat grid — data-dashboard style
+        // 2x2 统计卡片网格
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(Modifier.weight(1f), stats["totalUsers"].toString(), "注册用户", AdminColors.statBlue, Icons.Outlined.People)
             StatCard(Modifier.weight(1f), stats["totalPosts"].toString(), "动态总数", AdminColors.statGreen, Icons.Outlined.DynamicFeed)
@@ -243,12 +301,24 @@ private fun DashboardTab(stats: Map<String, Any>?) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(Modifier.weight(1f), stats["totalComments"].toString(), "评论总数", AdminColors.statOrange, Icons.Outlined.ChatBubbleOutline)
             StatCard(Modifier.weight(1f), stats["pendingReports"].toString(), "待处理举报",
+                // 有待处理举报时显示红色，否则绿色
                 if ((stats["pendingReports"] as? Number)?.toInt() ?: 0 > 0) AdminColors.statRed else AdminColors.statGreen,
                 Icons.Outlined.Report)
         }
     }
 }
 
+/**
+ * 统计指标卡片
+ *
+ * 展示单个统计数值和标签，配有图标和主题色背景。
+ *
+ * @param modifier 应用于卡片的 Modifier
+ * @param value 统计数值（字符串形式）
+ * @param label 指标标签（如"注册用户"）
+ * @param accent 主题色（用于图标背景和数值文字）
+ * @param icon 指标图标
+ */
 @Composable
 private fun StatCard(modifier: Modifier, value: String, label: String, accent: Color, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Card(
@@ -259,6 +329,7 @@ private fun StatCard(modifier: Modifier, value: String, label: String, accent: C
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 左侧彩色图标背景
             Box(
                 Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
@@ -266,6 +337,7 @@ private fun StatCard(modifier: Modifier, value: String, label: String, accent: C
                 Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(14.dp))
+            // 右侧数值 + 标签
             Column {
                 Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Default)
@@ -276,7 +348,18 @@ private fun StatCard(modifier: Modifier, value: String, label: String, accent: C
     }
 }
 
-// ──────────────────── Reports ────────────────────
+// ──────────────────── 举报管理 ────────────────────
+
+/**
+ * 举报管理面板
+ *
+ * 以列表形式展示所有待处理的举报，每条显示举报人、被举报人、理由、
+ * 被举报内容和操作按钮（忽略/删除内容）。
+ *
+ * @param reports 举报数据列表
+ * @param loading 是否正在加载
+ * @param onResolve 处理举报的回调，参数为 (举报ID, 操作类型 "resolved"/"delete")
+ */
 @Composable
 private fun ReportsTab(reports: List<Map<String, Any>>, loading: Boolean, onResolve: (Long, String) -> Unit) {
     if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
@@ -294,6 +377,7 @@ private fun ReportsTab(reports: List<Map<String, Any>>, loading: Boolean, onReso
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 举报信息头：举报人 + 时间
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Flag, null, tint = AdminColors.statRed, modifier = Modifier.size(16.dp))
@@ -303,12 +387,15 @@ private fun ReportsTab(reports: List<Map<String, Any>>, loading: Boolean, onReso
                         Text(report["createdAt"]?.toString()?.take(16) ?: "", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("被举报: ${report["targetAuthorName"]?.toString() ?: "未知"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 举报理由：红色背景高亮
                     Surface(shape = RoundedCornerShape(6.dp), color = AdminColors.statRed.copy(alpha = 0.06f)) {
                         Text("理由: ${report["reason"]?.toString() ?: ""}", modifier = Modifier.padding(8.dp),
                             fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AdminColors.statRed)
                     }
+                    // 被举报内容（截取前 100 字符）
                     val content = report["targetContent"]?.toString()?.take(100) ?: ""
                     if (content.isNotBlank()) Text(content, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
+                    // 操作按钮行
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { onResolve(id, "resolved") }, shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -324,7 +411,18 @@ private fun ReportsTab(reports: List<Map<String, Any>>, loading: Boolean, onReso
     }
 }
 
-// ──────────────────── Posts ────────────────────
+// ──────────────────── 动态管理 ────────────────────
+
+/**
+ * 动态管理面板
+ *
+ * 展示所有动态帖子，每条显示作者、内容、点赞数和评论数。
+ * 管理员可以删除违规动态。
+ *
+ * @param posts 动态数据列表
+ * @param loading 是否加载中
+ * @param onDelete 删除动态的回调
+ */
 @Composable
 private fun PostsTab(posts: List<Map<String, Any>>, loading: Boolean, onDelete: (Long) -> Unit) {
     if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
@@ -339,6 +437,7 @@ private fun PostsTab(posts: List<Map<String, Any>>, loading: Boolean, onDelete: 
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 头部：ID 徽章 + 作者名 + 时间
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
@@ -349,7 +448,9 @@ private fun PostsTab(posts: List<Map<String, Any>>, loading: Boolean, onDelete: 
                         }
                         Text(post["createdAt"]?.toString()?.take(16) ?: "", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    // 动态内容（最多 5 行）
                     Text(post["content"]?.toString() ?: "", fontSize = 13.sp, lineHeight = 20.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                    // 底部：互动数据 + 删除按钮
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -374,7 +475,17 @@ private fun PostsTab(posts: List<Map<String, Any>>, loading: Boolean, onDelete: 
     }
 }
 
-// ──────────────────── Comments ────────────────────
+// ──────────────────── 评论管理 ────────────────────
+
+/**
+ * 评论管理面板
+ *
+ * 展示所有评论，每条显示作者、所属动态 ID、内容和删除按钮。
+ *
+ * @param comments 评论数据列表
+ * @param loading 是否加载中
+ * @param onDelete 删除评论的回调
+ */
 @Composable
 private fun CommentsTab(comments: List<Map<String, Any>>, loading: Boolean, onDelete: (Long) -> Unit) {
     if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
@@ -389,17 +500,21 @@ private fun CommentsTab(comments: List<Map<String, Any>>, loading: Boolean, onDe
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // 头部：作者 + 时间
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(comment["authorName"]?.toString() ?: "未知", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text(comment["createdAt"]?.toString()?.take(16) ?: "", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    // 元信息：评论 ID + 所属动态 ID（等宽字体显示）
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("#$id", fontSize = 11.sp, fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                         Text("动态: ${comment["postId"]}", fontSize = 11.sp, fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                     }
+                    // 评论内容
                     Text(comment["content"]?.toString() ?: "", fontSize = 13.sp, lineHeight = 20.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    // 删除按钮（右对齐）
                     Button(onClick = { onDelete(id) }, shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AdminColors.statRed),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
@@ -411,7 +526,20 @@ private fun CommentsTab(comments: List<Map<String, Any>>, loading: Boolean, onDe
     }
 }
 
-// ──────────────────── Users ────────────────────
+// ──────────────────── 用户管理 ────────────────────
+
+/**
+ * 用户管理面板
+ *
+ * 展示所有注册用户，每条显示用户名、账号、角色标签和个人简介。
+ * 管理员可以设置/取消管理员角色或删除用户。
+ * 当前管理员不能被删除或降级。
+ *
+ * @param users 用户数据列表
+ * @param loading 是否加载中
+ * @param onSetRole 设置用户角色的回调，参数为 (用户ID, 新角色)
+ * @param onDeleteUser 删除用户的回调
+ */
 @Composable
 private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole: (Long, String) -> Unit, onDeleteUser: (Long) -> Unit) {
     if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
@@ -422,6 +550,7 @@ private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole:
             val account = user["account"]?.toString() ?: ""
             val role = user["role"]?.toString() ?: "user"
             val bio = user["bio"]?.toString() ?: ""
+            // 根据角色确定颜色：admin=红色, mod=蓝色, user=灰色
             val roleColor = when (role) { "admin" -> AdminColors.badgeAdmin; "mod" -> AdminColors.badgeMod; else -> AdminColors.badgeUser }
 
             Card(
@@ -431,8 +560,10 @@ private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole:
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 头部：头像缩写 + 用户名/账号 + 角色标签
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            // 用户名首字母作为头像
                             Box(
                                 Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(roleColor.copy(alpha = 0.1f)),
                                 contentAlignment = Alignment.Center
@@ -445,6 +576,7 @@ private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole:
                                 Text("@$account", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
                             }
                         }
+                        // 角色标签
                         Surface(shape = RoundedCornerShape(6.dp), color = roleColor.copy(alpha = 0.1f)) {
                             Text(
                                 when(role) { "admin" -> "管理员"; "mod" -> "版主"; else -> "用户" },
@@ -453,11 +585,13 @@ private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole:
                             )
                         }
                     }
+                    // 个人简介
                     if (bio.isNotBlank()) {
                         Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
                             Text(bio, modifier = Modifier.padding(10.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
                         }
                     }
+                    // 操作按钮：管理员可设为/取消管理员，非管理员可删除
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (role != "admin") {
                             TextButton(onClick = { onSetRole(id, "admin") }) { Text("设为管理员", fontSize = 12.sp) }
@@ -476,7 +610,19 @@ private fun UsersTab(users: List<Map<String, Any>>, loading: Boolean, onSetRole:
     }
 }
 
-// ──────────────────── Books ────────────────────
+// ──────────────────── 书籍管理 ────────────────────
+
+/**
+ * 书籍管理面板
+ *
+ * 展示所有书籍列表，支持添加新书籍和删除现有书籍。
+ * 每条书籍记录显示书名、作者、分类、评分、页数和阅读人数。
+ *
+ * @param books 书籍数据列表
+ * @param loading 是否加载中
+ * @param onDelete 删除书籍的回调
+ * @param onAdd 添加书籍的回调，参数为书籍信息的 Map
+ */
 @Composable
 private fun BooksTab(books: List<Map<String, Any>>, loading: Boolean, onDelete: (Long) -> Unit, onAdd: (Map<String, Any>) -> Unit) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -484,6 +630,7 @@ private fun BooksTab(books: List<Map<String, Any>>, loading: Boolean, onDelete: 
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 添加书籍按钮
             item {
                 Button(
                     onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth(),
@@ -506,9 +653,11 @@ private fun BooksTab(books: List<Map<String, Any>>, loading: Boolean, onDelete: 
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // 书籍信息
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(book["title"]?.toString() ?: "", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text("${book["author"]}  ·  ${book["category"]}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // 书籍元数据：评分、页数、阅读人数
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.Star, null, tint = AdminColors.statOrange, modifier = Modifier.size(14.dp))
@@ -519,6 +668,7 @@ private fun BooksTab(books: List<Map<String, Any>>, loading: Boolean, onDelete: 
                                 Text("${book["readerCount"]}人读过", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
+                        // 删除按钮
                         IconButton(onClick = { onDelete(id) }) {
                             Icon(Icons.Outlined.Delete, null, tint = AdminColors.statRed)
                         }
@@ -527,9 +677,19 @@ private fun BooksTab(books: List<Map<String, Any>>, loading: Boolean, onDelete: 
             }
         }
     }
+    // 添加书籍对话框
     if (showAddDialog) AddBookDialog(onDismiss = { showAddDialog = false }, onConfirm = { onAdd(it); showAddDialog = false })
 }
 
+/**
+ * 添加书籍表单对话框
+ *
+ * 提供书名、作者、分类、简介、封面 URL、页数、评分和标签的输入表单。
+ * 书名和作者为必填项，页数和评分使用数字键盘。标签以逗号分隔。
+ *
+ * @param onDismiss 关闭对话框的回调
+ * @param onConfirm 确认添加的回调，参数为包含所有字段的 Map
+ */
 @Composable
 private fun AddBookDialog(onDismiss: () -> Unit, onConfirm: (Map<String, Any>) -> Unit) {
     var title by remember { mutableStateOf("") }; var author by remember { mutableStateOf("") }
@@ -557,6 +717,7 @@ private fun AddBookDialog(onDismiss: () -> Unit, onConfirm: (Map<String, Any>) -
         },
         confirmButton = {
             Button(onClick = {
+                // 将表单数据打包为 Map 提交
                 onConfirm(mapOf("title" to title, "author" to author, "category" to category, "description" to description, "coverUrl" to coverUrl, "pageCount" to (pageCount.toIntOrNull() ?: 0), "rating" to (rating.toDoubleOrNull() ?: 0.0), "tags" to tags))
             }, enabled = title.isNotBlank() && author.isNotBlank(), shape = RoundedCornerShape(10.dp)) { Text("添加") }
         },
@@ -564,7 +725,18 @@ private fun AddBookDialog(onDismiss: () -> Unit, onConfirm: (Map<String, Any>) -
     )
 }
 
-// ──────────────────── Config ────────────────────
+// ──────────────────── 系统配置管理 ────────────────────
+
+/**
+ * 系统配置管理面板
+ *
+ * 展示所有系统配置项，管理员可以直接编辑配置值并保存。
+ * 底部提供"快速添加"预设配置芯片（公告、维护模式、关于信息）。
+ *
+ * @param configs 配置项数据列表
+ * @param loading 是否加载中
+ * @param onSave 保存配置的回调，参数为 (配置键, 新值)
+ */
 @Composable
 private fun ConfigTab(configs: List<Map<String, Any>>, loading: Boolean, onSave: (String, String) -> Unit) {
     if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
@@ -580,6 +752,7 @@ private fun ConfigTab(configs: List<Map<String, Any>>, loading: Boolean, onSave:
             val key = config["configKey"]?.toString() ?: return@items
             val value = config["configValue"]?.toString() ?: ""
             val description = config["description"]?.toString() ?: ""
+            // 编辑值独立状态，以 configKey 为 remember key
             var editValue by remember(key) { mutableStateOf(value) }
 
             Card(
@@ -589,18 +762,22 @@ private fun ConfigTab(configs: List<Map<String, Any>>, loading: Boolean, onSave:
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 配置键：等宽字体 + 主色
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.ToggleOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(key, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
                     }
+                    // 配置说明
                     if (description.isNotBlank()) Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 配置值编辑器（多行，等宽字体）
                     OutlinedTextField(
                         value = editValue, onValueChange = { editValue = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = false, maxLines = 4,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace),
                         shape = RoundedCornerShape(8.dp)
                     )
+                    // 保存按钮（右对齐）
                     Button(onClick = { onSave(key, editValue) }, modifier = Modifier.align(Alignment.End),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AdminColors.statBlue)
@@ -609,6 +786,7 @@ private fun ConfigTab(configs: List<Map<String, Any>>, loading: Boolean, onSave:
             }
         }
 
+        // 快速添加预设配置
         item { Spacer(Modifier.height(4.dp)); Text("快速添加", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -620,6 +798,15 @@ private fun ConfigTab(configs: List<Map<String, Any>>, loading: Boolean, onSave:
     }
 }
 
+/**
+ * 快速添加配置的预设芯片
+ *
+ * 点击后在配置列表中创建一项新配置（值为空，等待编辑）。
+ *
+ * @param key 配置键名
+ * @param label 显示标签
+ * @param onSave 保存回调，参数为 (键, 值)
+ */
 @Composable
 private fun PresetChip(key: String, label: String, onSave: (String, String) -> Unit) {
     AssistChip(
@@ -629,7 +816,16 @@ private fun PresetChip(key: String, label: String, onSave: (String, String) -> U
     )
 }
 
-// ──────────────────── Shared empty state ────────────────────
+// ──────────────────── 共享空状态组件 ────────────────────
+
+/**
+ * 管理后台统一的空状态展示组件
+ *
+ * 居中显示图标和提示文字，各管理面板在无数据时使用。
+ *
+ * @param message 提示文字（如"暂无待处理举报"）
+ * @param icon 空状态图标
+ */
 @Composable
 private fun AdminEmpty(message: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

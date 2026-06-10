@@ -1,3 +1,19 @@
+/**
+ * 阅读统计详情屏幕
+ *
+ * 该文件定义了 BookMate 应用中"阅读统计详情"功能的 UI 组件。
+ * 根据统计类型（阅读时间/阅读书籍/字数）展示不同的数据可视化面板，
+ * 包括数据概览、7天柱状图、类别分布饼图、时段分析、活跃趋势折线图、
+ * 阅读热力图和每日明细。每个分析模块以"揭示卡片"形式呈现，
+ * 初始为模糊状态，点击后显示具体数据（支持一键全部显示/隐藏）。
+ *
+ * 主要组件包括：
+ * - StatsDetailScreen: 统计详情主屏幕
+ * - RevealCard: 可揭示/隐藏的数据卡片（含扫描线动画）
+ * - StatValue: 单个统计数值展示
+ * - EmptyHint: 无数据时的提示
+ * - formatNumber: 大数字格式化（万/k）
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.animation.animateColorAsState
@@ -37,6 +53,21 @@ import com.bookmate.app.ui.components.CardElevation
 import com.bookmate.app.ui.components.*
 import com.bookmate.app.ui.theme.AppGradients
 
+/**
+ * 阅读统计详情主屏幕
+ *
+ * 根据统计类型展示对应的分析面板。支持多个独立的"揭示卡片"，
+ * 每张卡片初始为模糊状态，点击后显示具体数据。
+ * 顶栏提供"全部显示/全部隐藏"按钮，可一键展开/折叠所有卡片。
+ *
+ * @param type 统计类型："阅读时间"、"阅读书籍"、"字数"等
+ * @param stats 阅读统计数据汇总
+ * @param onBack 返回回调
+ * @param dailyData 每日阅读数据（用于热力图、趋势图等）
+ * @param categoryData 阅读类别分布数据
+ * @param periodData 阅读时段分布数据
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsDetailScreen(
@@ -48,6 +79,7 @@ fun StatsDetailScreen(
     periodData: List<DailyReadingItem> = emptyList(),
     modifier: Modifier = Modifier
 ) {
+    // 从 stats 中提取基础统计值
     val totalMinutes = stats?.totalMinutesRead ?: 0
     val totalPages = stats?.totalPagesRead ?: 0
     val totalBooks = stats?.totalBooksRead ?: 0
@@ -56,9 +88,10 @@ fun StatsDetailScreen(
 
     val hours = totalMinutes / 60
     val remainMinutes = totalMinutes % 60
+    // 估算阅读字数：每页约500字
     val wordsEstimate = if (totalPages > 0) (totalPages * 500L) else 0L
 
-    // Tap-to-reveal states — each section independently decrypted
+    // 各板块独立的揭示状态（点击显示/隐藏）
     var overviewRevealed by remember { mutableStateOf(false) }
     var weeklyRevealed by remember { mutableStateOf(false) }
     var categoryRevealed by remember { mutableStateOf(false) }
@@ -67,7 +100,7 @@ fun StatsDetailScreen(
     var heatmapRevealed by remember { mutableStateOf(false) }
     var dailyRevealed by remember { mutableStateOf(false) }
 
-    // One-tap reveal all
+    // 一键全部显示/隐藏：使用 LaunchedEffect 逐个延迟揭示，形成动画效果
     var allRevealed by remember { mutableStateOf(false) }
     LaunchedEffect(allRevealed) {
         if (allRevealed) {
@@ -87,11 +120,13 @@ fun StatsDetailScreen(
         }
     }
 
+    // 热力图数据：从 dailyData 提取 (日期, 分钟) 对
     val heatmapData = remember(dailyData) {
         if (dailyData.isNotEmpty()) dailyData.map { it.date to it.minutes.toFloat() }
         else emptyList()
     }
 
+    // 最近7天数据：取后7条用于柱状图（若无数据则用占位值）
     val weekly = remember(dailyData) {
         if (dailyData.isNotEmpty()) {
             val last7 = dailyData.takeLast(7)
@@ -101,32 +136,35 @@ fun StatsDetailScreen(
         }
     }
 
+    // 近30天趋势数据：取后30条，采样约15个点以保证可读性
     val trendData = remember(dailyData) {
-        // Show last 30 days of daily reading data (including zeros)
-        // Re-sample to ~15 evenly spaced points for readability
         val recent = dailyData.takeLast(30)
         if (recent.size <= 15) {
             recent.map { it.date.takeLast(5) to it.minutes.toFloat() }
         } else {
-            // Sample every other day to keep ~15 data points
+            // 每隔 step 个取一个点
             val step = recent.size / 15
             recent.filterIndexed { i, _ -> i % step == 0 || i == recent.size - 1 }
                 .map { it.date.takeLast(5) to it.minutes.toFloat() }
         }
     }
 
+    // 类别分布数据（用于饼图）
     val catPieData = remember(categoryData) {
         categoryData.map { it.date to it.minutes.toFloat() }
     }
 
+    // 时段分布数据（用于柱状图）
     val periodChartData = remember(periodData) {
         periodData.map { it.date to it.minutes.toFloat() }
     }
 
+    // 每日明细：过滤掉0分钟的数据，取最近14条，倒序
     val dailyDetail = remember(dailyData) {
         dailyData.filter { it.minutes > 0 }.takeLast(14).reversed()
     }
 
+    // 根据统计类型确定概览卡片标题
     val highlightTitle = when (type) {
         "阅读时间" -> "阅读时长分析"
         "阅读书籍" -> "阅读书籍分析"
@@ -135,6 +173,7 @@ fun StatsDetailScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 顶部导航栏：标题 + 全部显示/隐藏按钮
         TopAppBar(
             title = { Text(type + "详情", color = MaterialTheme.colorScheme.onSurface) },
             navigationIcon = {
@@ -164,12 +203,13 @@ fun StatsDetailScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
+        // 统计面板列表
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── 概览卡片 ──
+            // 概览卡片：根据类型展示不同的统计数值
             item {
                 RevealCard(
                     revealed = overviewRevealed,
@@ -216,7 +256,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 7天柱状图 ──
+            // 7天柱状图：最近7天每日阅读时长
             item {
                 RevealCard(
                     revealed = weeklyRevealed,
@@ -236,7 +276,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 类别分布 ──
+            // 类别分布饼图：仅在数据非空时显示
             if (catPieData.isNotEmpty()) {
                 item {
                     RevealCard(
@@ -250,7 +290,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 时段分析 ──
+            // 时段分析柱状图：不同时段的阅读时长
             if (periodChartData.isNotEmpty()) {
                 item {
                     RevealCard(
@@ -263,7 +303,7 @@ fun StatsDetailScreen(
                             BarChart(
                                 data = periodChartData,
                                 modifier = Modifier.height(140.dp),
-                                barColor = Color(0xFFFF9800)
+                                barColor = Color(0xFFFF9800) // 橙色
                             )
                         } else {
                             EmptyHint("暂无时段数据")
@@ -272,7 +312,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 活跃度趋势 ──
+            // 活跃度趋势折线图：近30天阅读时长变化
             item {
                 RevealCard(
                     revealed = trendRevealed,
@@ -296,7 +336,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 阅读热力图 ──
+            // 阅读热力图：仅在非"阅读书籍"类型且数据非空时显示
             if (heatmapData.isNotEmpty() && type != "阅读书籍") {
                 item {
                     RevealCard(
@@ -314,7 +354,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 每日明细 ──
+            // 每日明细列表：最近14天有阅读记录的日期和时长
             if (dailyDetail.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -346,6 +386,7 @@ fun StatsDetailScreen(
                     ) {
                         Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (dailyRevealed) {
+                                // 已揭示：显示实际数据行
                                 dailyDetail.forEach { item ->
                                     Row(
                                         Modifier
@@ -390,6 +431,7 @@ fun StatsDetailScreen(
                                     }
                                 }
                             } else {
+                                // 未揭示：显示占位骨架行（灰色矩形）
                                 repeat(5) {
                                     Row(
                                         Modifier
@@ -421,7 +463,7 @@ fun StatsDetailScreen(
                 }
             }
 
-            // ── 类型专属卡片 ──
+            // 类型专属卡片：根据统计类型在底部追加额外数据
             when (type) {
                 "阅读书籍" -> {
                     item {
@@ -490,8 +532,22 @@ fun StatsDetailScreen(
     }
 }
 
-// ── Warm-themed reveal card ──
+// ── 揭示卡片组件 ──
 
+/**
+ * 可揭示/隐藏的数据卡片
+ *
+ * 初始状态为模糊遮罩，显示扫描线动画和"轻触显示数据"提示。
+ * 点击后揭示内容，边框出现动画过渡效果。
+ * 揭示后的内容由 content 参数决定。
+ *
+ * @param revealed 是否已揭示
+ * @param onReveal 点击揭示的回调
+ * @param label 卡片标题
+ * @param modifier 应用于卡片的 Modifier
+ * @param icon 标题左侧图标（可选）
+ * @param content 揭示后显示的内容 Composable
+ */
 @Composable
 private fun RevealCard(
     revealed: Boolean,
@@ -501,19 +557,21 @@ private fun RevealCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     content: @Composable () -> Unit
 ) {
+    // 边框透明度动画：揭示后从 0.08 渐变到 0.3
     val borderAlpha by animateFloatAsState(
         targetValue = if (revealed) 0.3f else 0.08f,
         animationSpec = tween(400),
         label = "borderA"
     )
 
+    // 扫描线动画：Y 方向循环移动（未揭示时显示）
     val scanOffset by rememberInfiniteTransition(label = "scan").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
         label = "scanY"
     )
 
-    // Capture theme colors for use in non-composable draw lambdas
+    // 捕获主题色用于非 Composable 的 draw 回调
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -524,6 +582,7 @@ private fun RevealCard(
             .fillMaxWidth()
             .drawBehind {
                 if (revealed) {
+                    // 揭示后绘制带颜色的边框
                     drawRoundRect(
                         color = primaryColor.copy(alpha = borderAlpha),
                         cornerRadius = CornerRadius(16.dp.toPx()),
@@ -536,7 +595,7 @@ private fun RevealCard(
     ) {
         Box {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Header row
+                // 标题行：图标 + 标签
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -556,12 +615,13 @@ private fun RevealCard(
                     )
                 }
 
+                // 揭示后显示具体内容
                 if (revealed) {
                     content()
                 }
             }
 
-            // Reveal overlay
+            // 未揭示遮罩层：半透明背景 + 扫描线 + 提示文字
             if (!revealed) {
                 Box(
                     modifier = Modifier
@@ -575,7 +635,7 @@ private fun RevealCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Scanning line
+                        // 扫描线动画
                         Canvas(Modifier.fillMaxWidth().height(40.dp)) {
                             val y = scanOffset * size.height
                             drawLine(
@@ -597,12 +657,22 @@ private fun RevealCard(
     }
 }
 
+/**
+ * 单行统计数值展示组件
+ *
+ * 大字号显示数值（带渐入动画），下方小字显示单位。
+ *
+ * @param value 数值字符串
+ * @param unit 单位标签（如"小时"、"本书"）
+ * @param accentColor 数值的强调色
+ */
 @Composable
 private fun StatValue(
     value: String,
     unit: String,
     accentColor: Color
 ) {
+    // 渐入动画：从透明到不透明
     val alpha by animateFloatAsState(
         targetValue = 1f,
         animationSpec = tween(500),
@@ -627,6 +697,13 @@ private fun StatValue(
     }
 }
 
+/**
+ * 空数据提示组件
+ *
+ * 居中显示信息图标和提示文字。
+ *
+ * @param text 提示文字
+ */
 @Composable
 private fun EmptyHint(text: String) {
     Box(
@@ -645,6 +722,17 @@ private fun EmptyHint(text: String) {
     }
 }
 
+/**
+ * 大数字格式化工具
+ *
+ * 将数字转换为更易读的格式：
+ * - >= 10000: "X.X万"
+ * - >= 1000: "X.Xk"
+ * - 否则: 原始数字
+ *
+ * @param n 待格式化的数字
+ * @return 格式化后的字符串
+ */
 private fun formatNumber(n: Long): String {
     return when {
         n >= 10000 -> "${n / 10000}.${(n % 10000) / 1000}万"

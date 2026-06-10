@@ -1,3 +1,48 @@
+/**
+ * BookMate 社交阅读平台 —— Android 主入口
+ *
+ * 本文件是应用的唯一 Activity，同时也是整个 Compose UI 树的根节点。作为单 Activity 架构
+ * 的入口，它承载了以下全部核心职责：
+ *
+ * 一、应用生命周期管理
+ *   - onCreate 中初始化分析统计（AnalyticsTracker）、通知渠道（NotificationHelper）
+ *   - 处理 Deep Link（深度链接）导航，如 bookmate://post/123、bookmate://book/456
+ *   - 管理前后台切换，以便在后台时通过系统通知推送消息
+ *
+ * 二、全局状态管理
+ *   - 用户登录态（token）的管理与持久化
+ *   - 主题模式（暗黑/浅色）、字体大小、中英文字体切换等外观设置
+ *   - AI 聊天消息的本地缓存与会话管理
+ *   - 搜索历史的持久化
+ *   - 离线阅读进度的本地存储与同步
+ *
+ * 三、导航路由
+ *   - 通过 Tab 枚举定义所有页面路由
+ *   - 管理页面栈（currentTab + previousTab）
+ *   - 处理 Deep Link 跳转到帖子详情或书籍详情
+ *
+ * 四、ViewModel 工厂初始化
+ *   - FeedViewModel：首页信息流（书籍推荐、书架、社区动态）
+ *   - SearchViewModel：全局搜索
+ *   - ProfileViewModel：个人中心
+ *   - ReaderViewModel：阅读器
+ *
+ * 五、WebSocket 实时通信
+ *   - 通知推送（新动态、系统通知）
+ *   - 共读伙伴进度同步（buddy read progress）
+ *
+ * 六、AI 智能助手
+ *   - 流式聊天（SSE streaming），带节流刷新 UI（60-80ms 间隔）
+ *   - 聊天历史本地存储与服务端同步
+ *   - 非流式兜底（stream 失败时回退到普通 chat 接口）
+ *
+ * 架构说明：
+ *   - 采用 Jetpack Compose 声明式 UI，所有界面通过 @Composable 函数构建
+ *   - 使用 Scaffold + BottomBar 实现底部导航（首页/书架/AI/发现/我的）
+ *   - 阅读器以全屏覆盖层形式展示（不在 Scaffold 内）
+ *   - 状态通过 remember + mutableStateOf 在 Composable 树中管理
+ *   - ViewModel 通过 viewModel() 工厂模式创建，与 Compose 生命周期绑定
+ */
 package com.bookmate.app
 
 import android.net.Uri
@@ -67,10 +112,39 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * BookMate 应用的主 Activity（单 Activity 架构）
+ *
+ * 整个应用只有一个 Activity，所有页面通过 Compose 的 Tab 导航切换。
+ * 这是应用的入口点，负责：
+ * - 初始化全局 SDK（AnalyticsTracker、NotificationHelper）
+ * - 处理 Deep Link 深度链接（支持 bookmate:// 自定义 scheme 和 HTTP URL）
+ * - 创建和管理所有 ViewModel
+ * - 维护全局 UI 状态（token、主题、字体等）
+ * - 连接 WebSocket 实时推送
+ * - 管理离线阅读进度的本地存储与同步
+ *
+ * 页面架构：
+ *   - 未登录：展示引导页、登录、注册、忘记密码等认证流程
+ *   - 已登录 + 阅读器未打开：展示 Scaffold（底部导航 + 内容区）
+ *   - 已登录 + 阅读器打开：全屏覆盖 ReaderScreen
+ *   - 子页面（如帖子详情、搜索等）：覆盖在 Scaffold 上方，隐藏底部导航
+ */
 class MainActivity : ComponentActivity() {
+    // 待处理的 Deep Link 帖子 ID（在登录前暂存，登录成功后消费）
     private var pendingDeepLinkPostId: Long? = null
+    // 待处理的 Deep Link 书籍 ID（在登录前暂存，登录成功后消费）
     private var pendingDeepLinkBookId: Long? = null
 
+    /**
+     * Activity 创建入口
+     *
+     * 初始化顺序：
+     * 1. 初始化 AnalyticsTracker（应用分析统计 SDK）
+     * 2. 创建通知渠道（NotificationHelper.createChannels）
+     * 3. 处理首次启动的 Deep Link
+     * 4. 设置 Compose 内容：先展示闪屏，然后进入 AppRoot
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AnalyticsTracker.init(this)
@@ -118,11 +192,29 @@ class MainActivity : ComponentActivity() {
     }
     }
 
+    /**
+     * 处理新的 Intent（如从通知栏点击进入或外部 Deep Link 唤醒）
+     *
+     * 当 Activity 已在栈顶时收到新的 Intent，onCreate 不会被再次调用，
+     * 而是调用 onNewIntent。这里重新解析 Deep Link 以支持"热启动"导航。
+     */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         processDeepLink(intent)
     }
 
+    /**
+     * 解析 Deep Link 深度链接
+     *
+     * 支持的 URL 格式：
+     * - bookmate://post/123 —— 跳转到帖子详情
+     * - bookmate://book/456 —— 跳转到书籍详情
+     * - http://host/post/123 —— HTTP URL 形式的帖子深度链接
+     * - http://host/book/456 —— HTTP URL 形式的书籍深度链接
+     *
+     * 解析到的 ID 暂存到 pendingDeepLinkXxx 变量，
+     * 等用户登录完成后在 LaunchedEffect 中消费。
+     */
     private fun processDeepLink(intent: android.content.Intent) {
         val data = intent.data ?: return
         val rawPath = data.path ?: return
@@ -141,6 +233,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * 从设备 URI 上传头像图片到服务端
+ *
+ * 处理流程：
+ * 1. 通过 ContentResolver 获取图片的 MIME 类型和扩展名
+ * 2. 将图片内容读取为字节数组
+ * 3. 使用 Base64 编码后上传到服务端
+ * 4. 返回服务端生成的图片 URL
+ *
+ * @param context Android Context，用于访问 ContentResolver
+ * @param repository 后端 API 数据仓库
+ * @param uri 本地图片的 content:// URI
+ * @return 上传成功返回图片 URL，失败返回 null
+ */
 private suspend fun uploadAvatarFromUri(
     context: android.content.Context,
     repository: BookmateRepository,
@@ -159,8 +265,36 @@ private suspend fun uploadAvatarFromUri(
     }.getOrNull()
 }
 
+/**
+ * 认证流程路由（未登录状态的所有页面）
+ *
+ * 用户在未登录时只能访问这些页面，登录成功后跳转到主界面。
+ * SHOW_ONBOARDING: 首次启动引导页
+ * LOGIN: 登录页
+ * FORGOT_PASSWORD: 忘记密码页
+ * REGISTER: 注册页
+ * TERMS_OF_SERVICE: 服务条款页
+ * PRIVACY_POLICY: 隐私政策页
+ */
 enum class AuthRoute { SHOW_ONBOARDING, LOGIN, FORGOT_PASSWORD, REGISTER, TERMS_OF_SERVICE, PRIVACY_POLICY }
 
+/**
+ * 应用全局页面路由枚举
+ *
+ * 包含所有已登录状态下的页面（Tab），用于导航和底部栏高亮控制。
+ *
+ * 一级页面（有底部导航栏入口）：
+ *   HOME, SHELF, AI, COMMUNITY, DETAIL, PROFILE
+ *
+ * 二级/三级页面（从一级页面进入，无底部导航栏）：
+ *   MY_POSTS, MY_FAVORITES, MY_HISTORY, CREATE_POST,
+ *   BOOK_LIST, SEARCH, POST_DETAIL, EDIT_PROFILE,
+ *   BOOKMARKS_NOTES, AI_HISTORY, RECOMMEND_DETAIL, STATS_DETAIL, USER_PROFILE,
+ *   NOTIFICATION, ACHIEVEMENTS, LEADERBOARD, BOOK_GROUPS, READING_CHALLENGES,
+ *   OFFLINE_DOWNLOADS, ADMIN, FOLLOW_LIST, BATTLE, CONVERSATIONS, CHAT
+ *
+ * showMainScaffold 判定逻辑：只有一级页面（6个）+ BATTLE 才显示 Scaffold 底部导航栏。
+ */
 enum class Tab {
     HOME, SHELF, AI, COMMUNITY, DETAIL, PROFILE,
     MY_POSTS, MY_FAVORITES, MY_HISTORY, CREATE_POST,
@@ -170,6 +304,49 @@ enum class Tab {
     OFFLINE_DOWNLOADS, ADMIN, FOLLOW_LIST, BATTLE, CONVERSATIONS, CHAT
 }
 
+/**
+ * 应用的根 Composable 函数
+ *
+ * 这是整个 Compose UI 树的根节点，负责：
+ *
+ * 一、全局状态初始化
+ *   - SessionStore、DownloadManager、BookmateRepository 单例创建
+ *   - 四大 ViewModel 的创建与绑定
+ *   - token 恢复（从本地存储读取，用于自动登录）
+ *
+ * 二、认证流程路由
+ *   - 未登录时根据 authRoute 展示引导页、登录、注册、忘记密码等页面
+ *   - 登录成功后设置 token、连接 WebSocket、注册 FCM Push Token
+ *
+ * 三、已登录主界面
+ *   - 阅读器（全屏覆盖层）：打开时独占屏幕，不受 Scaffold 控制
+ *   - Scaffold 模式（底部导航栏）：首页/书架/AI/发现/我的/Battle
+ *   - 子页面模式（无底部导航栏）：帖子详情、搜索、个人资料编辑等
+ *
+ * 四、WebSocket 实时事件处理
+ *   - 通知推送：前台的 Snackbar 提示 + 后台的系统通知
+ *   - 共读伙伴进度更新
+ *
+ * 五、AI 助手集成
+ *   - FAB 浮动按钮（可拖拽）+ 流式聊天
+ *   - 聊天历史本地/远程双存储
+ *   - 离线兜底（stream 失败时回退到普通接口）
+ *
+ * 六、弹窗管理
+ *   - 外观设置（字体大小、中英文字体切换）
+ *   - 修改密码、书架 AI 报告、创建小组/挑战、写书评、共读邀请、每日目标
+ *
+ * @param activity 主 Activity 引用，用于生命周期观察、系统分享等
+ * @param deepLinkPostId 待跳转的深度链接帖子 ID
+ * @param deepLinkBookId 待跳转的深度链接书籍 ID
+ * @param onDeepLinkConsumed deepLink 消费后的回调（清除 pending 状态）
+ * @param darkTheme 当前是否深色主题
+ * @param fontScale 全局字体缩放比例
+ * @param useEnglishFont 是否使用英文字体
+ * @param onFontScaleChanged 字体缩放比例变化回调
+ * @param onFontLanguageChanged 字体语言切换回调
+ * @param onDarkModeChanged 深色模式切换回调
+ */
 @Composable
 private fun AppRoot(
     activity: ComponentActivity,
@@ -217,7 +394,8 @@ private fun AppRoot(
     var deepLinkPost by remember { mutableStateOf<CommunityPostUi?>(null) }
     var selectedUserId by remember { mutableStateOf<Long?>(null) }
 
-    // Deep link handling — waits for login before consuming
+    // ===== Deep Link 深度链接处理 =====
+    // 等待登录完成后消费暂存的 Deep Link，跳转到对应的帖子或书籍详情
     LaunchedEffect(deepLinkPostId, token) {
         val postId = deepLinkPostId ?: return@LaunchedEffect
         if (token.isNullOrBlank()) return@LaunchedEffect
@@ -307,6 +485,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
+    // ===== 认证流程：未登录状态的状态机路由 =====
+    // 根据 authRoute 决定展示哪个认证页面
     if (token.isNullOrBlank()) {
         when (authRoute) {
             AuthRoute.SHOW_ONBOARDING -> OnboardingScreen(
@@ -405,7 +585,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
     val readerState by readerVm.uiState.collectAsStateWithLifecycle()
 
-    // Track real elapsed reading time instead of hardcoded minutes
+    // ===== 阅读器模块：全屏覆盖，独立于 Scaffold =====
+    // 记录阅读器打开时间，用于计算实际阅读时长（替代硬编码的分钟数）
     var readerOpenTime by remember { mutableLongStateOf(0L) }
     var readerOpenPage by remember { mutableIntStateOf(0) }
     val readerSnackbarHostState = remember { SnackbarHostState() }
@@ -417,6 +598,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
             readerOpenPage = readerState.item?.currentPage ?: 1
         }
 
+        // 阅读器打开后自动加载内容
         LaunchedEffect(readerState.item) {
             if (readerState.item != null) readerVm.loadContent()
         }
@@ -513,6 +695,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         return
     }
 
+    // 判定是否显示主 Scaffold（底部导航栏）
+    // 只有一级页面（首页/书架/AI/发现/详情/我的）和 Battle 页面显示底部导航栏
     val showMainScaffold = tab in setOf(
         Tab.HOME, Tab.SHELF, Tab.AI, Tab.COMMUNITY, Tab.DETAIL, Tab.PROFILE,
         Tab.BATTLE
@@ -527,10 +711,12 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         }
     }
 
+    // ===== 自动登录与初始化 =====
+    // 当 token 存在但用户信息未加载时，从本地存储恢复用户 ID 并加载资料
     LaunchedEffect(token, profileUiState.user) {
         if (!token.isNullOrBlank()) {
             if (profileUiState.user == null) {
-                // Auto-login from saved token and userId
+                // 从本地存储的 token 和 userId 自动恢复登录态
                 val userId = sessionStore.getUserId()
                 if (userId > 0) {
                     profileVm.load(userId)
@@ -543,6 +729,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 }
                 WebSocketManager.connectNotifications(userId, ServerConfig.BASE_URL)
 
+                // 同步离线期间积累的本地阅读进度到服务端
                 val localProgress = sessionStore.getLocalReadingProgressMap()
                 if (localProgress.isNotEmpty()) {
                     val synced = repository.syncOfflineProgress(userId, localProgress)
@@ -555,7 +742,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         }
     }
 
-    // Track app lifecycle for showing system notifications when backgrounded
+    // ===== 应用前后台状态监听 =====
+    // 通过 LifecycleEventObserver 监听 ON_RESUME/ON_PAUSE 事件，
+    // 用于在后台时通过系统通知推送消息，前台时通过 Snackbar 提示
     var isAppInForeground by remember { mutableStateOf(true) }
     DisposableEffect(Unit) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -569,6 +758,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
 
+    // ===== WebSocket 实时推送监听 =====
     // Listen for WebSocket notification events — show system push when backgrounded
     LaunchedEffect(isAppInForeground) {
         WebSocketManager.notificationEvents.collect { event ->
@@ -607,6 +797,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         }
     }
 
+    // ===== 共读伙伴进度监听（WebSocket） =====
     // Listen for buddy read progress events
     LaunchedEffect(Unit) {
         WebSocketManager.buddyProgressEvents.collect { event ->
@@ -621,6 +812,10 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         }
     }
 
+    // ===== 子页面路由（无底部导航栏的页面） =====
+    // 包括个人信息相关（我的帖子/收藏/历史/书签笔记/离线下载/AI历史）、
+    // 社区相关（发帖/搜索/帖子详情）、社交相关（通知/成就/排行榜/小组/挑战/用户资料）、
+    // 编辑资料、统计详情、关注列表、管理员、对话列表、聊天等
     if (!showMainScaffold) {
         when (tab) {
             Tab.MY_POSTS -> MyPostsScreen(
@@ -642,9 +837,10 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
             )
             Tab.MY_HISTORY -> ReadingHistoryScreen(
                 onBack = { tab = Tab.PROFILE },
+                // 加载阅读历史：合并服务端数据与本地离线记录
                 loadItems = {
                     val serverItems = repository.getHistory(profileUiState.user?.id ?: 0L)
-                    // Merge local history entries for offline resilience
+                    // 合并本地离线阅读历史（即使用户无网络也能看到历史记录）
                     val localJson = sessionStore.getReadingHistoryJson()
                     val localItems = try {
                         val arr = org.json.JSONArray(localJson)
@@ -699,6 +895,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     scope.launch { vm.refresh() }
                 }
             )
+            // ===== AI 对话历史页面 =====
+            // 合并远程对话记录和本地未同步的会话，按 ID 倒序排列
             Tab.AI_HISTORY -> {
                 val userId = profileUiState.user?.id ?: 0L
                 LaunchedEffect(Unit) {
@@ -1301,6 +1499,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         return
     }
 
+    // ===== AI 助手浮动按钮（可拖拽 FAB） =====
+    // 初始展开显示"AI 助手"文字，3.5 秒后收缩为仅图标
     var aiFabExpanded by remember { mutableStateOf(true) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val fabOffsetX = remember { androidx.compose.animation.core.Animatable(sessionStore.getAiFabOffsetX()) }
@@ -1312,6 +1512,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         aiFabExpanded = false
     }
 
+    // ===== 外观设置弹窗 =====
+    // 提供英文字体开关和字体大小调整入口
     if (showAppearanceDialog) {
         AlertDialog(
             onDismissRequest = { showAppearanceDialog = false },
@@ -1351,6 +1553,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
+    // ===== 字体设置弹窗 =====
+    // 提供中英文字体切换开关和五档字体大小选择（特小/小/标准/大/特大）
     if (showFontSizeDialog) {
         var useEnglishFontLocal by remember { mutableStateOf(sessionStore.isUsingEnglishFont()) }
         var fontScaleLocal by remember { mutableStateOf(sessionStore.getFontScale()) }
@@ -1416,7 +1620,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Change Password Dialog
+    // ===== 修改密码弹窗 =====
+    // 验证原密码、新密码一致性后提交修改
     if (showChangePasswordDialog) {
         var oldPwd by remember { mutableStateOf("") }
         var newPwd by remember { mutableStateOf("") }
@@ -1492,7 +1697,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Shelf Summary Dialog
+    // ===== AI 书架阅读报告弹窗 =====
+    // 调用 AI 接口分析用户书架数据，生成个性化阅读报告
     if (showShelfSummaryDialog) {
         AlertDialog(
             onDismissRequest = { showShelfSummaryDialog = false },
@@ -1518,7 +1724,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Create Book Group Dialog
+    // ===== 创建读书小组弹窗 =====
+    // 填写小组名称、简介、共读书籍后提交创建请求
     if (showCreateGroupDialog) {
         var groupName by remember { mutableStateOf("") }
         var groupDesc by remember { mutableStateOf("") }
@@ -1591,7 +1798,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Create Challenge Dialog
+    // ===== 创建阅读挑战弹窗 =====
+    // 填写挑战名称、描述、目标本数、日期范围、类别后提交创建请求
     if (showCreateChallengeDialog) {
         var challengeTitle by remember { mutableStateOf("") }
         var challengeDesc by remember { mutableStateOf("") }
@@ -1701,7 +1909,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Write Review Dialog
+    // ===== 写书评弹窗 =====
+    // 支持评星（1-5星）、输入书评内容、优点、不足、适合人群
     if (showWriteReviewDialog) {
         var rating by remember { mutableIntStateOf(5) }
         var content by remember { mutableStateOf("") }
@@ -1763,7 +1972,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Buddy Read Dialog
+    // ===== 共读伙伴弹窗 =====
+    // 显示待处理的共读邀请、已有的共读伙伴、当前书籍伙伴进度
+    // 支持输入好友用户 ID 发送新的共读邀请
     if (showBuddyReadDialog) {
         var buddyUserId by remember { mutableStateOf("") }
         var buddyError by remember { mutableStateOf<String?>(null) }
@@ -1894,7 +2105,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
-    // Daily Reading Goal Dialog
+    // ===== 每日阅读目标弹窗 =====
+    // 设置每日阅读分钟数目标，展示今日已读时长和完成度进度条
     if (showDailyGoalDialog) {
         var goalMinutes by remember { mutableStateOf(sessionStore.getDailyGoalMinutes().toString()) }
         AlertDialog(
@@ -1933,6 +2145,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         )
     }
 
+    // ===== 主界面 Scaffold 模式（含底部导航栏） =====
+    // 包含：首页、书架、AI、社区发现、书籍详情、个人中心、Battle 对决
     if (showMainScaffold) {
     BookmateTheme(darkTheme = darkTheme, fontScale = fontScale, useEnglishFont = useEnglishFont) {
     Scaffold(
@@ -1986,6 +2200,8 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
         Box(Modifier.padding(p)) {
             Crossfade(targetState = tab, animationSpec = tween(300), label = "tab") { currentTab ->
             when (currentTab) {
+                // ===== 首页：推荐书籍列表 =====
+                // 支持按分类筛选（全部/科幻/文学/历史/哲学 + 动态分类）
                 Tab.HOME -> {
                     val baseCategories = listOf("全部", "科幻", "文学", "历史", "哲学")
                     val categories = remember(state.books) {
@@ -2036,7 +2252,11 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                     )
                 }
 
+                // ===== 书架页面 =====
+                // 展示用户正在阅读和已收藏的书籍，支持列表/网格模式切换
                 Tab.SHELF -> {
+                    // 合并本地离线阅读进度与服务端书架数据
+                    // 策略：本地进度高于服务端进度时，使用本地进度，防止网络延迟导致的进度回退
                     val localProgressMap = remember(shelfRefreshKey) { sessionStore.getLocalReadingProgressMap() }
                     val mergedShelf = remember(state.shelf, shelfRefreshKey) {
                         if (localProgressMap.isEmpty()) state.shelf
@@ -2110,7 +2330,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
 
                 } // end Tab.SHELF block
 
+                // ===== AI 助手页面（流式聊天） =====
                 Tab.AI -> {
+                    // 处理从书籍详情页等外部模块传入的预设 prompt
                     LaunchedEffect(pendingAiPrompt) {
                         val prompt = pendingAiPrompt ?: return@LaunchedEffect
                         pendingAiPrompt = null
@@ -2375,7 +2597,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 )
                 }
 
+                // ===== 社区发现页面 =====
                 Tab.COMMUNITY -> {
+                    // 加载用户已收藏的帖子 ID 列表，用于在列表中显示收藏状态
                     LaunchedEffect(Unit) {
                         val uid = profileUiState.user?.id ?: 0L
                         if (uid > 0) {
@@ -2500,7 +2724,9 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                 )
                 }
 
+                // ===== 书籍详情页面 =====
                 Tab.DETAIL -> {
+                    // 加载书评、书评统计、共读伙伴进度
                     LaunchedEffect(detail.id) {
                         if (detail.id > 0) {
                             detailReviews = repository.getBookReviews(detail.id)
@@ -2880,6 +3106,14 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
     }
 }
 
+/**
+ * 启动闪屏页
+ *
+ * 显示应用 Logo、名称和 Slogan，持续 2 秒后自动消失进入主流程。
+ * 背景色为品牌主色 (#C56A3C)，文字和图标为白色。
+ *
+ * @param onFinished 闪屏结束后的回调，用于将 showSplash 设为 false
+ */
 @Composable
 private fun SplashScreen(onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
@@ -2919,6 +3153,21 @@ private fun SplashScreen(onFinished: () -> Unit) {
     }
 }
 
+/**
+ * 底部导航栏
+ *
+ * 包含五个一级导航项：
+ * - 首页（Home）：书籍推荐、分类浏览
+ * - 书架（Shelf）：正在阅读和已收藏的书籍
+ * - AI（SmartToy）：AI 智能助手聊天
+ * - 发现（Groups）：社区动态
+ * - 我的（Person）：个人中心
+ *
+ * 通过 selected 属性高亮当前选中的导航项。
+ *
+ * @param tab 当前激活的 Tab
+ * @param onTab Tab 切换回调
+ */
 @Composable
 private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -2955,6 +3204,15 @@ private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
     }
 }
 
+/**
+ * 将服务端返回的书籍对战原始 Map 数据转换为 UI 模型 BattleUi
+ *
+ * 书籍对战（Book Battle）功能允许两本书进行"对决"，用户可以投票选择喜欢的书。
+ * 此函数处理 Map 到强类型数据类的转换，并对缺失字段提供默认值。
+ *
+ * @param map 服务端返回的原始数据 Map（可能是 JSON 反序列化的结果）
+ * @return 转换后的 BattleUi 数据类实例
+ */
 private fun mapToBattleUi(map: Map<String, Any>): BattleUi {
     return BattleUi(
         id = (map["id"] as? Number)?.toLong() ?: 0L,

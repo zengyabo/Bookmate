@@ -1,3 +1,13 @@
+/**
+ * 读书小组屏幕
+ *
+ * 该文件定义了 BookMate 应用中"读书小组"功能的所有 UI 组件。
+ * 用户可以浏览、加入/退出读书小组，查看小组详情和讨论内容，
+ * 并在小组内发送消息参与讨论。
+ * 主要组件包括：
+ * - BookGroupsScreen: 小组列表主屏幕
+ * - BookGroupCard: 单个小组信息卡片
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.layout.*
@@ -20,6 +30,22 @@ import com.bookmate.app.data.repo.BookmateRepository
 import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.launch
 
+/**
+ * 读书小组主屏幕
+ *
+ * 以列表形式展示所有读书小组，支持加入/退出小组。
+ * 点击小组卡片可弹出对话框查看小组详情和讨论内容，
+ * 用户可以在讨论区发送消息或删除自己的消息。
+ * 右下角提供创建新小组的浮动按钮。
+ *
+ * @param groups 小组数据列表
+ * @param joinedGroupIds 当前用户已加入的小组 ID 集合，用于判断加入状态
+ * @param onBack 点击返回按钮时的回调
+ * @param onJoinGroup 加入/退出小组时的回调，参数为小组 ID
+ * @param onCreateGroup 点击创建小组按钮时的回调
+ * @param repository 数据仓库实例，用于加载讨论帖子和发送消息，为 null 时不进行网络操作
+ * @param userId 当前登录用户的 ID，用于判断帖子是否为自己所发（可删除）
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookGroupsScreen(
@@ -31,13 +57,18 @@ fun BookGroupsScreen(
     repository: BookmateRepository? = null,
     userId: Long = 0L
 ) {
+    // 当前选中查看详情的小组
     var selectedGroup by remember { mutableStateOf<BookGroupDto?>(null) }
+    // 选中小组的讨论帖子列表
     var groupPosts by remember { mutableStateOf<List<GroupPostDto>>(emptyList()) }
+    // 新帖子输入框的内容
     var newPostContent by remember { mutableStateOf("") }
+    // 讨论帖子是否正在加载
     var postsLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    /** 加载指定小组的讨论帖子 */
     fun loadPosts(groupId: Long) {
         scope.launch {
             postsLoading = true
@@ -46,8 +77,10 @@ fun BookGroupsScreen(
         }
     }
 
+    // 使用 Box 布局：主内容和浮动按钮叠加
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
+            // 顶部导航栏
             TopAppBar(
                 title = { Text("读书小组") },
                 navigationIcon = {
@@ -59,6 +92,7 @@ fun BookGroupsScreen(
             )
 
             if (groups.isEmpty()) {
+                // 空状态：提示用户创建或加入小组
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
@@ -82,6 +116,7 @@ fun BookGroupsScreen(
                     }
                 }
             } else {
+                // 小组列表：使用 LazyColumn 实现高效滚动
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
@@ -94,6 +129,7 @@ fun BookGroupsScreen(
                             isJoined = isJoined,
                             onJoin = { onJoinGroup(group.id) },
                             onDetail = {
+                                // 点击小组卡片查看详情：重置帖子列表和输入框，然后加载数据
                                 selectedGroup = group
                                 groupPosts = emptyList()
                                 newPostContent = ""
@@ -101,11 +137,13 @@ fun BookGroupsScreen(
                             }
                         )
                     }
+                    // 底部留白，避免被浮动按钮遮挡
                     item { Spacer(Modifier.height(80.dp)) }
                 }
             }
         }
 
+        // 右下角创建小组浮动按钮
         FloatingActionButton(
             onClick = onCreateGroup,
             modifier = Modifier
@@ -117,17 +155,19 @@ fun BookGroupsScreen(
             Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onPrimary)
         }
 
+        // Snackbar 提示
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 
-    // Group detail + discussion dialog
+    // 小组详情与讨论对话框：当选中某个小组时显示
     selectedGroup?.let { group ->
         AlertDialog(
             onDismissRequest = { selectedGroup = null },
             title = {
+                // 标题行：小组名称 + 成员数
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(group.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Text(
@@ -139,12 +179,14 @@ fun BookGroupsScreen(
             },
             text = {
                 Column(
-                    modifier = Modifier.heightIn(max = 400.dp),
+                    modifier = Modifier.heightIn(max = 400.dp), // 限制最大高度，防止对话框过大
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // 小组简介
                     if (!group.description.isNullOrBlank()) {
                         Text(group.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     }
+                    // 当前共读书籍标签
                     Row {
                         AssistChip(
                             onClick = {},
@@ -158,16 +200,19 @@ fun BookGroupsScreen(
                     Text("小组讨论", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
 
                     if (postsLoading) {
+                        // 讨论内容加载中
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
                         }
                     } else if (groupPosts.isEmpty()) {
+                        // 暂无讨论
                         Text(
                             "暂无讨论，来发第一条消息吧",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                     } else {
+                        // 显示讨论帖子列表
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -177,6 +222,7 @@ fun BookGroupsScreen(
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
                                 ) {
+                                    // 帖子头部：用户名 + 时间 + 删除按钮（仅自己的帖子）
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             post.username,
@@ -186,11 +232,12 @@ fun BookGroupsScreen(
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Text(
-                                            post.createdAt.take(16),
+                                            post.createdAt.take(16), // 截取前16字符显示时间
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                         )
                                         Spacer(Modifier.weight(1f))
+                                        // 仅自己发的帖子可删除
                                         if (post.userId == userId) {
                                             IconButton(
                                                 onClick = {
@@ -207,6 +254,7 @@ fun BookGroupsScreen(
                                             }
                                         }
                                     }
+                                    // 帖子内容
                                     Text(
                                         post.content,
                                         fontSize = 13.sp,
@@ -219,7 +267,7 @@ fun BookGroupsScreen(
 
                     HorizontalDivider()
 
-                    // Post input
+                    // 发帖输入区域：输入框 + 发送按钮
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
@@ -233,6 +281,7 @@ fun BookGroupsScreen(
                             shape = RoundedCornerShape(12.dp)
                         )
                         Spacer(Modifier.width(8.dp))
+                        // 发送按钮：仅在有输入内容时可点击
                         IconButton(
                             onClick = {
                                 if (newPostContent.isNotBlank()) {
@@ -261,6 +310,17 @@ fun BookGroupsScreen(
     }
 }
 
+/**
+ * 单个读书小组的信息卡片
+ *
+ * 展示小组名称、共读书籍、状态标签、简介、成员数和加入/退出按钮。
+ * 点击卡片主体可查看小组详情。
+ *
+ * @param group 小组数据
+ * @param isJoined 当前用户是否已加入该小组
+ * @param onJoin 点击加入/退出按钮时的回调
+ * @param onDetail 点击卡片查看详情时的回调
+ */
 @Composable
 fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> Unit, onDetail: () -> Unit = {}) {
     Card(
@@ -270,6 +330,7 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
         onClick = onDetail
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            // 第一行：小组图标 + 名称/共读书籍 + 状态标签
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -285,6 +346,7 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
                         group.name,
                         style = MaterialTheme.typography.titleMedium
                     )
+                    // 如果有共读书籍则显示
                     if (group.currentBook.isNotBlank()) {
                         Text(
                             "共读: ${group.currentBook}",
@@ -293,8 +355,9 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
                         )
                     }
                 }
+                // 小组状态标签（如"活跃"、"已结束"等）
                 AssistChip(
-                    onClick = { /* status badge */ },
+                    onClick = { /* 仅作为状态标签展示，不可点击 */ },
                     label = {
                         Text(
                             group.status,
@@ -306,6 +369,7 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
 
             Spacer(Modifier.height(10.dp))
 
+            // 小组简介（最多显示2行）
             if (!group.description.isNullOrBlank()) {
                 Text(
                     group.description,
@@ -316,6 +380,7 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
                 Spacer(Modifier.height(10.dp))
             }
 
+            // 底部行：成员数 + 加入/退出按钮
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -334,6 +399,7 @@ fun BookGroupCard(group: BookGroupDto, isJoined: Boolean = false, onJoin: () -> 
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                // 按钮颜色根据加入状态变化：已加入显示次要色（取消加入），未加入显示主色
                 Button(
                     onClick = { onJoin() },
                     shape = RoundedCornerShape(10.dp),

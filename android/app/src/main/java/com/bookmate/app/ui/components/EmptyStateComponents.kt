@@ -1,3 +1,19 @@
+/**
+ * EmptyStateComponents.kt — BookMate 社交阅读平台
+ *
+ * 本文件包含各功能模块的"空状态"界面组件，用于在各列表/页面无数据时
+ * 提供友好的视觉反馈和引导操作。包含：
+ * - EmptyShelf: 书架为空
+ * - EmptyNotifications: 无通知
+ * - EmptySearch: 无搜索结果
+ * - EmptyCommunity: 社区无动态
+ * - EmptyBookmarks: 无书签笔记
+ * - EmptyFavorites: 无收藏
+ *
+ * 所有空状态组件共享同一个 EmptyStateBase 基础布局：
+ * 中间浮动图标区域（带装饰动画插图）+ 标题 + 描述 + 可选操作按钮。
+ * 每个空状态都有独特的微动画装饰元素，增强视觉趣味性。
+ */
 package com.bookmate.app.ui.components
 
 import androidx.compose.animation.core.*
@@ -24,6 +40,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * 书架空状态组件
+ *
+ * 当用户书架无书籍时显示，引导用户去发现好书。
+ * 装饰元素为一个摇摆的书堆插图，主题色为主色。
+ *
+ * @param title 标题文字，默认 "书架空空如也"
+ * @param subtitle 副标题文字，默认引导用户发现好书
+ * @param onAction 操作按钮点击回调，可选
+ * @param actionLabel 操作按钮文字，默认 "发现好书"
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptyShelf(
     title: String = "书架空空如也",
@@ -44,6 +72,16 @@ fun EmptyShelf(
     )
 }
 
+/**
+ * 通知空状态组件
+ *
+ * 当用户没有任何通知时显示。
+ * 装饰元素为摆动铃铛插图，主题色为次要色。
+ *
+ * @param title 标题文字，默认 "暂无通知"
+ * @param subtitle 副标题文字
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptyNotifications(
     title: String = "暂无通知",
@@ -60,6 +98,16 @@ fun EmptyNotifications(
     )
 }
 
+/**
+ * 搜索空状态组件
+ *
+ * 当搜索结果为空时显示，提示用户调整搜索关键词。
+ * 装饰元素为脉冲放大的搜索点插图，主题色为第三色。
+ *
+ * @param title 标题文字，默认 "没有找到相关内容"
+ * @param subtitle 副标题文字
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptySearch(
     title: String = "没有找到相关内容",
@@ -76,6 +124,18 @@ fun EmptySearch(
     )
 }
 
+/**
+ * 社区空状态组件
+ *
+ * 当社区没有任何动态时显示，鼓励用户成为第一个分享者。
+ * 装饰元素为横向移动的写作笔触插图，主题色为主色。
+ *
+ * @param title 标题文字，默认 "还没有动态"
+ * @param subtitle 副标题文字
+ * @param onAction 操作按钮点击回调，可选
+ * @param actionLabel 操作按钮文字，默认 "发布动态"
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptyCommunity(
     title: String = "还没有动态",
@@ -96,6 +156,16 @@ fun EmptyCommunity(
     )
 }
 
+/**
+ * 书签空状态组件
+ *
+ * 当用户没有书签笔记时显示，引导用户在阅读时添加书签。
+ * 装饰元素为上下浮动的书签插图，主题色为第三色。
+ *
+ * @param title 标题文字，默认 "暂无书签笔记"
+ * @param subtitle 副标题文字
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptyBookmarks(
     title: String = "暂无书签笔记",
@@ -112,6 +182,16 @@ fun EmptyBookmarks(
     )
 }
 
+/**
+ * 收藏空状态组件
+ *
+ * 当用户无收藏内容时显示。
+ * 装饰元素为心跳缩放的爱心插图，主题色为柔和的玫瑰红。
+ *
+ * @param title 标题文字，默认 "暂无收藏"
+ * @param subtitle 副标题文字
+ * @param modifier 应用于容器的 Modifier
+ */
 @Composable
 fun EmptyFavorites(
     title: String = "暂无收藏",
@@ -128,6 +208,27 @@ fun EmptyFavorites(
     )
 }
 
+/**
+ * 空状态基础布局组件（内部使用）
+ *
+ * 所有空状态组件的公共实现。包含：
+ * - 浮动动画容器（带装饰性背景圆环和半透明图标）
+ * - 自定义装饰插图（每个空状态独特）
+ * - 标题文字
+ * - 副标题描述文字
+ * - 可选的操作按钮（带图标）
+ *
+ * 图标区域整体做上下浮动动画，营造轻盈的空状态氛围。
+ *
+ * @param icon Material 图标
+ * @param title 标题文字
+ * @param subtitle 副标题文字
+ * @param onAction 操作按钮回调，可选
+ * @param actionLabel 操作按钮标签
+ * @param accentColor 强调色，用于图标、按钮和装饰元素
+ * @param modifier 应用于根容器的 Modifier
+ * @param decoration 自定义装饰 Composable
+ */
 @Composable
 internal fun EmptyStateBase(
     icon: ImageVector,
@@ -139,6 +240,7 @@ internal fun EmptyStateBase(
     modifier: Modifier = Modifier,
     decoration: @Composable () -> Unit = {}
 ) {
+    // 整个图标区域上下浮动的动画
     val floatAnim by rememberInfiniteTransition(label = "float").animateFloat(
         initialValue = -8f, targetValue = 8f,
         animationSpec = infiniteRepeatable(tween(2000, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -152,39 +254,41 @@ internal fun EmptyStateBase(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // 浮动图标区域
         Box(
             modifier = Modifier
                 .size(160.dp)
-                .graphicsLayer { translationY = floatAnim },
+                .graphicsLayer { translationY = floatAnim }, // 上下浮动
             contentAlignment = Alignment.Center
         ) {
-            // Decorative background circle
+            // 装饰性背景大圆
             Box(
                 Modifier
                     .size(120.dp)
                     .clip(CircleShape)
                     .background(accentColor.copy(alpha = 0.08f))
             )
-            // Secondary ring
+            // 装饰性背景中圆（内层半透明圆）
             Box(
                 Modifier
                     .size(90.dp)
                     .clip(CircleShape)
                     .background(accentColor.copy(alpha = 0.05f))
             )
-            // Icon
+            // 主图标
             Icon(
                 icon,
                 contentDescription = null,
                 tint = accentColor.copy(alpha = 0.6f),
                 modifier = Modifier.size(56.dp)
             )
-            // Decorative element
+            // 特定的装饰动画元素（如书堆、铃铛等）
             decoration()
         }
 
         Spacer(Modifier.height(24.dp))
 
+        // 标题
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
@@ -195,6 +299,7 @@ internal fun EmptyStateBase(
 
         Spacer(Modifier.height(8.dp))
 
+        // 副标题描述
         Text(
             subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -203,6 +308,7 @@ internal fun EmptyStateBase(
             lineHeight = 22.sp
         )
 
+        // 可选操作按钮（带 + 图标）
         if (onAction != null) {
             Spacer(Modifier.height(20.dp))
             Button(
@@ -219,10 +325,15 @@ internal fun EmptyStateBase(
     }
 }
 
-// ── Animated decorative illustrations ──
+// ── 以下为各空状态专用的动画装饰插图 ──
 
+/**
+ * 书堆装饰插图 - 用于书架空状态
+ * 模拟一本小书堆在图标区域右下角轻微摇摆
+ */
 @Composable
 private fun BookStackIllustration() {
+    // 摇摆动画
     val sway by rememberInfiniteTransition(label = "sway").animateFloat(
         initialValue = -3f, targetValue = 3f,
         animationSpec = infiniteRepeatable(tween(1800, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -233,8 +344,13 @@ private fun BookStackIllustration() {
     }
 }
 
+/**
+ * 铃铛装饰插图 - 用于通知空状态
+ * 铃铛在右上角左右摆动，模拟响铃效果
+ */
 @Composable
 private fun BellIllustration() {
+    // 摆动动画（快速，营造铃铛感）
     val ring by rememberInfiniteTransition(label = "ring").animateFloat(
         initialValue = -8f, targetValue = 8f,
         animationSpec = infiniteRepeatable(tween(600, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -245,8 +361,13 @@ private fun BellIllustration() {
     }
 }
 
+/**
+ * 搜索装饰插图 - 用于搜索空状态
+ * 圆形在右下角脉冲放大缩小，模拟搜索雷达效果
+ */
 @Composable
 private fun SearchIllustration() {
+    // 脉冲缩放动画
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 0.6f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1000, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -257,8 +378,13 @@ private fun SearchIllustration() {
     }
 }
 
+/**
+ * 写作装饰插图 - 用于社区空状态
+ * 横向矩形条在图标区域上下移动，模拟书写笔触
+ */
 @Composable
 private fun WritingIllustration() {
+    // 横向平移动画
     val draw by rememberInfiniteTransition(label = "draw").animateFloat(
         initialValue = 0f, targetValue = 6f,
         animationSpec = infiniteRepeatable(tween(800, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -269,8 +395,13 @@ private fun WritingIllustration() {
     }
 }
 
+/**
+ * 书签装饰插图 - 用于书签空状态
+ * 纵向矩形条上下浮动，模拟书签在页面间移动
+ */
 @Composable
 private fun BookmarkIllustration() {
+    // 上下浮动动画
     val bob by rememberInfiniteTransition(label = "bob").animateFloat(
         initialValue = 0f, targetValue = 6f,
         animationSpec = infiniteRepeatable(tween(1500, easing = EaseInOutCubic), RepeatMode.Reverse),
@@ -281,8 +412,13 @@ private fun BookmarkIllustration() {
     }
 }
 
+/**
+ * 爱心装饰插图 - 用于收藏空状态
+ * 心形圆点做心跳式缩放动画（从中心缩放）
+ */
 @Composable
 private fun HeartIllustration() {
+    // 心跳缩放动画
     val beat by rememberInfiniteTransition(label = "beat").animateFloat(
         initialValue = 0.85f, targetValue = 1.15f,
         animationSpec = infiniteRepeatable(tween(700, easing = EaseInOutCubic), RepeatMode.Reverse),

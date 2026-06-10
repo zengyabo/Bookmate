@@ -1,3 +1,11 @@
+/**
+ * 用户个人主页屏幕
+ *
+ * 该文件定义了 BookMate 应用中查看其他用户个人主页的 UI 组件。
+ * 展示用户的基本信息（昵称、简介）、社交数据（关注/粉丝/动态数）、
+ * 阅读数据（已读书籍数、阅读时长）、书架预览和动态列表。
+ * 支持关注/取消关注和发送私信操作。
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -24,6 +32,23 @@ import com.bookmate.app.data.repo.BookmateRepository
 import com.bookmate.app.ui.components.*
 import kotlinx.coroutines.launch
 
+/**
+ * 用户个人主页主屏幕
+ *
+ * 展示其他用户的完整个人资料，包括：
+ * - 基本信息卡片（昵称、关注/粉丝/动态数、已读/时长/简介、关注按钮）
+ * - 书架预览（水平滚动，最多10本，含封面和阅读进度）
+ * - 用户动态列表（摘要形式，可点击查看详情）
+ *
+ * @param userId 目标用户的 ID
+ * @param currentUserId 当前登录用户 ID，为 0 时隐藏交互按钮
+ * @param username 用户名（后备值）
+ * @param avatarUrl 头像 URL（保留参数，当前未直接使用）
+ * @param onBack 返回回调
+ * @param repository 数据仓库实例
+ * @param onPostClick 点击动态卡片时的回调，参数为动态 ID
+ * @param onMessageClick 点击发消息按钮时的回调，参数为 (用户ID, 用户名)
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileScreen(
@@ -37,19 +62,26 @@ fun UserProfileScreen(
     onMessageClick: (Long, String) -> Unit = { _, _ -> }
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 关注状态：true 表示当前用户已关注目标用户
     var following by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+    // 社交数据
     var followingCount by remember { mutableStateOf(0L) }
     var followersCount by remember { mutableStateOf(0L) }
+    // 用户详细资料
     var userProfile by remember { mutableStateOf<UserDto?>(null) }
+    // 阅读统计数据
     var userBookCount by remember { mutableStateOf(0) }
     var userReadingMinutes by remember { mutableStateOf(0L) }
+    // 用户书架数据
     var userShelf by remember { mutableStateOf<List<com.bookmate.app.data.model.BookshelfItemDto>>(emptyList()) }
+    // 异步加载用户动态列表
     val userPostsState = produceState(initialValue = emptyList<com.bookmate.app.data.model.PostDto>()) {
         value = repository?.getUserPosts(userId) ?: emptyList()
     }
     val userPosts = remember(userPostsState.value) { userPostsState.value }
 
+    // 进入屏幕时加载用户各项数据
     LaunchedEffect(userId) {
         loading = true
         repository?.let { repo ->
@@ -57,11 +89,11 @@ fun UserProfileScreen(
             followingCount = repo.getFollowingCount(userId)
             followersCount = repo.getFollowersCount(userId)
             userProfile = repo.getUserProfile(userId)
-            // Load reading stats for this user
+            // 加载该用户的阅读统计数据
             val stats = repo.getReadingStats(userId)
             userBookCount = stats?.totalBooksRead ?: 0
             userReadingMinutes = (stats?.totalMinutesRead ?: 0).toLong()
-            // Load user's bookshelf
+            // 加载该用户的书架
             userShelf = repo.getBookshelf(userId)
         }
         loading = false
@@ -70,6 +102,7 @@ fun UserProfileScreen(
     val displayName = userProfile?.username ?: username
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 顶部导航栏：显示目标用户名
         TopAppBar(
             title = { Text(displayName, maxLines = 1, color = MaterialTheme.colorScheme.onSurface) },
             navigationIcon = {
@@ -85,6 +118,7 @@ fun UserProfileScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // 用户信息概览卡片
         item {
             ModernCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,6 +128,7 @@ fun UserProfileScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // 昵称（渐变色文本）
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         GradientText(
                             text = displayName,
@@ -103,6 +138,7 @@ fun UserProfileScreen(
                         )
                     }
 
+                    // 社交数据行：关注数 / 粉丝数 / 动态数
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -123,6 +159,7 @@ fun UserProfileScreen(
 
                     Spacer(Modifier.height(8.dp))
 
+                    // 阅读数据行：已读数 / 阅读时长 / 简介
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -143,6 +180,7 @@ fun UserProfileScreen(
                         }
                     }
 
+                    // 关注/取消关注按钮：使用 GradientButton，颜色根据关注状态变化
                     GradientButton(
                         onClick = {
                             scope.launch {
@@ -158,11 +196,13 @@ fun UserProfileScreen(
                                 loading = false
                             }
                         },
-                        enabled = !loading && currentUserId > 0,
+                        enabled = !loading && currentUserId > 0, // 未登录或加载中禁用
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         colors = if (following) {
+                            // 已关注：灰色
                             listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
                         } else {
+                            // 未关注：主色
                             listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
                         }
                     ) {
@@ -172,6 +212,7 @@ fun UserProfileScreen(
                         )
                     }
 
+                    // 发消息按钮：仅对非自己的用户显示
                     if (currentUserId > 0 && userId != currentUserId) {
                         OutlinedButton(
                             onClick = { onMessageClick(userId, displayName) },
@@ -185,6 +226,7 @@ fun UserProfileScreen(
             }
         }
 
+        // 用户书架预览：水平滚动，最多显示10本书
         if (userShelf.isNotEmpty()) {
             item {
                 GradientText(
@@ -211,24 +253,28 @@ fun UserProfileScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                // 3D 书籍封面
                                 com.bookmate.app.ui.components.BookCover3D(
                                     imageUrl = item.coverUrl,
                                     title = item.title,
                                     modifier = Modifier.width(80.dp).height(120.dp),
                                     showTitle = false
                                 )
+                                // 书名（截取8字 + 省略号）
                                 Text(
                                     item.title.take(8) + if (item.title.length > 8) "..." else "",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
+                                // 阅读进度条
                                 LinearProgressIndicator(
                                     progress = { item.progress / 100f },
                                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
                                     color = MaterialTheme.colorScheme.primary,
                                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                                 )
+                                // 进度百分比
                                 Text(
                                     "${item.progress}%",
                                     fontSize = 10.sp,
@@ -241,6 +287,7 @@ fun UserProfileScreen(
             }
         }
 
+        // 用户动态标题
         item {
             GradientText(
                 text = "Ta 的动态",
@@ -250,6 +297,7 @@ fun UserProfileScreen(
             )
         }
 
+        // 用户动态列表：显示摘要（50字截取），含点赞和评论数
         items(userPosts) { post ->
             ModernCard(
                 modifier = Modifier.fillMaxWidth().clickable { onPostClick(post.id) },

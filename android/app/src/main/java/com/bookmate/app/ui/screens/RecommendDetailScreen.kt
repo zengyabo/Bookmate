@@ -1,3 +1,16 @@
+/**
+ * AI 推荐详情屏幕
+ *
+ * 该文件定义了 BookMate 应用中 AI 智能推荐功能的 UI 组件。
+ * 根据推荐类型（0=每日推荐、1=阅读DNA报告、2=热门话题）生成不同的 AI 内容，
+ * 支持简单 Markdown 渲染（加粗、标题），并带有缓存和重新生成功能。
+ *
+ * 主要组件包括：
+ * - RecommendDetailScreen: 推荐详情主屏幕
+ * - MarkdownContent: 简单 Markdown 渲染组件
+ * - parseSimpleMarkdown: 简单 Markdown 解析器（支持 **加粗** 和标题检测）
+ * - getFallbackContent: 获取各类型的默认回退内容
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.background
@@ -25,6 +38,23 @@ import com.bookmate.app.data.local.SessionStore
 import com.bookmate.app.data.repo.BookmateRepository
 import kotlinx.coroutines.launch
 
+/**
+ * AI 推荐详情主屏幕
+ *
+ * 根据推荐类型生成 AI 内容：
+ * - type=0: 今日AI推荐（由AI推荐3本书）
+ * - type=1: 阅读DNA报告（分析用户阅读偏好）
+ * - type=2: 热门话题（列出5个社区热点）
+ *
+ * 内容优先从 SessionStore 缓存读取，缓存失效时调用 AI 接口生成。
+ * 支持"重新生成"按钮来刷新内容并清除缓存。
+ *
+ * @param type 推荐类型：0=每日推荐, 1=DNA报告, 2=热门话题
+ * @param userId 当前用户 ID（用于 DNA 报告分析）
+ * @param onBack 返回回调
+ * @param repository 数据仓库实例
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecommendDetailScreen(
@@ -34,6 +64,7 @@ fun RecommendDetailScreen(
     repository: BookmateRepository? = null,
     modifier: Modifier = Modifier
 ) {
+    // 根据类型确定页面标题
     val title = when (type) {
         0 -> "今日 AI 推荐"
         1 -> "阅读 DNA 报告"
@@ -43,11 +74,14 @@ fun RecommendDetailScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val sessionStore = remember { SessionStore(context) }
     val scope = rememberCoroutineScope()
+    // AI 生成的内容（null = 还未加载）
     var aiContent by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    // 进入时加载数据：先查缓存，再调 AI
     LaunchedEffect(type, userId) {
+        // 1. 尝试从缓存读取
         val cached = sessionStore.getAiRecommendCache(type)
         if (cached != null) {
             aiContent = cached
@@ -57,20 +91,25 @@ fun RecommendDetailScreen(
             isLoading = aiContent == null
             errorMessage = null
             try {
+                // 2. 根据类型调用不同的 API
                 val result: String? = when (type) {
                     0 -> {
+                        // 每日推荐：让 AI 推荐 3 本书
                         val prompt = "你是一位资深的阅读推荐顾问。请根据你的知识，推荐3本值得阅读的好书（可以是不同领域的经典或热门书籍），每本书介绍书名、作者、核心看点以及适合的读者类型。用简洁优雅的中文回答，每本书独立一段，用**书名**加粗突出。"
                         repository.chat(prompt, emptyList())
                     }
                     1 -> {
+                        // DNA 报告：分析用户书架数据（需登录）
                         if (userId > 0L) repository.getShelfSummary(userId)
                         else "请先登录以获取你的阅读DNA分析报告。"
                     }
                     else -> {
+                        // 热门话题：让 AI 列出 5 个热点
                         val prompt = "请列出5个当前阅读社区的热门讨论话题，涵盖数字阅读、经典重读、AI与创作、阅读方法、好书推荐等方面。每个话题一行，格式为：**#话题名称#** —— 一句话说明为什么值得关注。用中文回答。"
                         repository.chat(prompt, emptyList())
                     }
                 }
+                // 3. 成功则缓存，失败则使用回退内容
                 if (result != null && result.isNotBlank() && !result.startsWith("AI 服务暂时")) {
                     aiContent = result
                     sessionStore.saveAiRecommendCache(type, result)
@@ -87,6 +126,7 @@ fun RecommendDetailScreen(
     }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 顶部导航栏
         TopAppBar(
             title = { Text(title) },
             navigationIcon = {
@@ -102,10 +142,12 @@ fun RecommendDetailScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // 标题卡片：显示类型图标 + 标题 + 副标题
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
+                        // 不同类型使用不同容器色
                         containerColor = when (type) {
                             0 -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                             1 -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
@@ -115,6 +157,7 @@ fun RecommendDetailScreen(
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            // 类型图标：圆形主色背景
                             Box(
                                 Modifier.size(44.dp).clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primary),
@@ -122,9 +165,9 @@ fun RecommendDetailScreen(
                             ) {
                                 Icon(
                                     when (type) {
-                                        0 -> Icons.Outlined.AutoAwesome
-                                        1 -> Icons.Outlined.Psychology
-                                        else -> Icons.Outlined.Whatshot
+                                        0 -> Icons.Outlined.AutoAwesome    // 推荐：魔法星
+                                        1 -> Icons.Outlined.Psychology      // DNA：心理学图标
+                                        else -> Icons.Outlined.Whatshot     // 热门：火焰
                                     },
                                     null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
@@ -150,6 +193,7 @@ fun RecommendDetailScreen(
             }
 
             if (isLoading) {
+                // 加载中：显示骨架占位卡片
                 items(3) {
                     Box(
                         Modifier
@@ -160,6 +204,7 @@ fun RecommendDetailScreen(
                     )
                 }
             } else if (aiContent.isNullOrBlank()) {
+                // 无内容状态
                 item {
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -176,7 +221,7 @@ fun RecommendDetailScreen(
                                 scope.launch {
                                     isLoading = true
                                     aiContent = null
-                                    // re-trigger LaunchedEffect by toggling a key
+                                    // 重新触发 LaunchedEffect 来重新生成
                                 }
                             }) {
                                 Text("重新生成", color = MaterialTheme.colorScheme.primary)
@@ -185,6 +230,7 @@ fun RecommendDetailScreen(
                     }
                 }
             } else {
+                // 有内容：渲染 Markdown 内容
                 val content = aiContent ?: ""
                 item {
                     Card(
@@ -197,6 +243,7 @@ fun RecommendDetailScreen(
                         )
                     }
                 }
+                // 重新生成按钮
                 item {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -206,6 +253,7 @@ fun RecommendDetailScreen(
                             scope.launch {
                                 isLoading = true
                                 aiContent = null
+                                // 清除缓存以强制重新生成
                                 sessionStore.saveAiRecommendCache(type, "")
                             }
                         }) {
@@ -220,6 +268,15 @@ fun RecommendDetailScreen(
     }
 }
 
+/**
+ * 简单 Markdown 内容渲染组件
+ *
+ * 将文本解析为 AnnotatedString（支持 **加粗** 标注），
+ * 以指定样式（28sp 行高、16sp 字号、0.3sp 字母间距）显示。
+ *
+ * @param text 原始 Markdown 文本
+ * @param modifier 应用于 Text 组件的 Modifier
+ */
 @Composable
 private fun MarkdownContent(text: String, modifier: Modifier = Modifier) {
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -235,8 +292,22 @@ private fun MarkdownContent(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * 简单 Markdown 解析器
+ *
+ * 支持的语法：
+ * - **文本**：加粗 + 加粗色
+ * - 以 ** 开头的行：视为标题（主色 + 20sp + 加粗）
+ * - 段落之间以双换行分隔
+ *
+ * @param text 原始文本
+ * @param boldColor 加粗文字的颜色
+ * @param primaryColor 标题文字的颜色
+ * @return 解析后的 AnnotatedString
+ */
 private fun parseSimpleMarkdown(text: String, boldColor: Color, primaryColor: Color) = buildAnnotatedString {
     val boldPattern = Regex("""\*\*(.+?)\*\*""")
+    // 按双换行分割段落
     val paragraphs = text.split("\n\n")
     paragraphs.forEachIndexed { pIdx, paragraph ->
         if (pIdx > 0) append("\n\n")
@@ -244,10 +315,10 @@ private fun parseSimpleMarkdown(text: String, boldColor: Color, primaryColor: Co
         lines.forEachIndexed { lIdx, line ->
             if (lIdx > 0) append("\n")
             val trimmed = line.trim()
-            // Check if this line is a heading (starts with ** and has bold text)
+            // 判断是否为标题行（以 ** 开头且包含加粗标记）
             val isHeading = trimmed.startsWith("**") && boldPattern.containsMatchIn(trimmed)
             if (isHeading) {
-                // Extract heading text from bold markers
+                // 标题行：大字号 + 主色 + 加粗
                 var remaining = trimmed
                 while (remaining.isNotEmpty()) {
                     val match = boldPattern.find(remaining)
@@ -268,7 +339,7 @@ private fun parseSimpleMarkdown(text: String, boldColor: Color, primaryColor: Co
                     remaining = remaining.substring(match.range.last + 1)
                 }
             } else {
-                // Regular body text
+                // 正文行：普通字号 + **加粗** 处理
                 var remaining = line
                 while (remaining.isNotEmpty()) {
                     val match = boldPattern.find(remaining)
@@ -289,6 +360,14 @@ private fun parseSimpleMarkdown(text: String, boldColor: Color, primaryColor: Co
     }
 }
 
+/**
+ * 获取各推荐类型的默认回退内容
+ *
+ * 当 AI 服务不可用时显示预设的静态内容，确保用户始终能看到有用信息。
+ *
+ * @param type 推荐类型
+ * @return 回退文本
+ */
 private fun getFallbackContent(type: Int): String = when (type) {
     0 -> "**《活着》—— 余华**\n福贵的人生故事让你感受生命的韧性与温度。以朴素的笔触讲述了大时代背景下小人物的命运，是中国当代文学的经典之作。\n\n**《三体》—— 刘慈欣**\n中国科幻文学的里程碑，带你探索宇宙的奥秘和文明的命运，重新思考人类在宇宙中的位置。\n\n**《人类简史》—— 尤瓦尔·赫拉利**\n从认知革命到科学革命，以宏观视角梳理人类历史，帮助你理解我们从何而来、去向何方。"
     1 -> "**阅读DNA分析报告**\n\n**阅读偏好：** 你的书架以文学小说和人文社科为主，兼顾科幻和哲学类作品，显示出开阔的阅读视野。\n\n**活跃时段：** 根据阅读记录，你的黄金阅读时间是晚间8-11点，属于典型的夜间阅读者。\n\n**阅读速度：** 日均阅读约30-45分钟，属于持续性阅读者，注重阅读深度而非速度。\n\n**题材倾向：** 偏好中国当代文学和历史类作品，对现实主义题材有特别兴趣。\n\n**下一本推荐：** 《围城》—— 钱钟书，这部讽刺知识分子的经典作品与你的阅读品味高度契合。"

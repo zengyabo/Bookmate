@@ -1,3 +1,12 @@
+/**
+ * 用户协议与隐私政策展示屏幕
+ *
+ * 该文件定义了 BookMate 应用中展示法律文本（用户协议和隐私政策）的 UI 组件。
+ * 以垂直滚动列表形式显示静态文本内容，根据 TermsType 枚举切换显示不同文档。
+ *
+ * 主要组件包括：
+ * - TermsScreen: 协议/政策展示主屏幕
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.layout.*
@@ -13,6 +22,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * 用户协议与隐私政策展示主屏幕
+ *
+ * 根据传入的 TermsType 类型显示对应的法律文本。
+ * 标题栏自动切换为"用户协议"或"隐私政策"，内容区以可滚动的
+ * 竖列展示硬编码的条款文本。
+ *
+ * @param type 要显示的协议/政策类型，决定标题和内容
+ * @param onBack 返回回调
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TermsScreen(
@@ -20,6 +39,7 @@ fun TermsScreen(
     onBack: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        // 顶部导航栏：根据 type 动态切换标题
         TopAppBar(
             title = {
                 Text(
@@ -36,6 +56,7 @@ fun TermsScreen(
             }
         )
 
+        // 内容区：垂直滚动，边距 20dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -44,6 +65,7 @@ fun TermsScreen(
         ) {
             Text(
                 text = when (type) {
+                    // 用户协议内容：7 条条款
                     TermsType.USER_AGREEMENT -> """
                         用户协议
 
@@ -68,6 +90,7 @@ fun TermsScreen(
                         7. 免责声明
                         应用按"现状"提供，我们不对服务的适用性作任何担保。
                     """.trimIndent()
+                    // 隐私政策内容：7 条条款
                     TermsType.PRIVACY_POLICY -> """
                         隐私政策
 

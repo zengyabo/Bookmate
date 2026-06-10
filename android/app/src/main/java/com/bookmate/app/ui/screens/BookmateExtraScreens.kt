@@ -1,3 +1,27 @@
+/**
+ * BookMate 额外屏幕组件集合
+ *
+ * 该文件汇集了 BookMate 应用中多个独立的屏幕和辅助 UI 组件，
+ * 包括认证相关的忘记密码和注册页面、通用的认证卡片、我的发布页面、
+ * 收藏页、阅读历史页、创建帖子页、社区分类浏览页和离线下载页。
+ *
+ * 主要组件包括：
+ * - ForgotPasswordScreen: 忘记密码/重置密码页面
+ * - RegisterScreen: 注册页面（含客户端字段验证）
+ * - AuthCardScreen: 通用认证表单卡片（私有组件）
+ * - MyPostsScreen: 我的发布管理页面
+ * - PostImageCard/PostQuoteCard/PostTextCard: 三种帖子卡片样式
+ * - ActionRow: 编辑/删除操作按钮行
+ * - FavoritesScreen: 我的收藏页面
+ * - ReadingHistoryScreen: 阅读历史页面
+ * - ProfileSubScreen: 个人资料子页面通用模板
+ * - StatMini: 迷你统计卡片
+ * - ShelfBookRef: 书架书籍引用数据模型
+ * - CreatePostScreen: 创建帖子页面（支持图片上传、AI 润色、关联书籍）
+ * - CommunityCategoryScreen: 社区分类浏览页（推荐/书评/精华三个 Tab）
+ * - RecommendBody/ReviewBody/FeaturedBody: 社区各 Tab 的内容占位组件
+ * - OfflineDownloadsScreen: 离线下载管理页面
+ */
 package com.bookmate.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -50,6 +74,18 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import kotlinx.coroutines.launch
 
+/**
+ * 忘记密码/重置密码页面
+ *
+ * 封装了 AuthCardScreen 的重置密码表单，需要用户填写用户名、
+ * 账号和新密码三项信息。验证通过后调用 onSubmit 回调。
+ *
+ * @param onBack 返回回调
+ * @param loading 是否正在提交中（禁用按钮）
+ * @param message 服务端返回的提示消息（如验证失败原因）
+ * @param onSubmit 提交回调，参数依次为用户名、账号、新密码
+ * @param modifier 应用于根布局的 Modifier
+ */
 @Composable
 fun ForgotPasswordScreen(
     onBack: () -> Unit,
@@ -63,6 +99,7 @@ fun ForgotPasswordScreen(
         subtitle = "需要验证用户名和账号一致才能重置密码",
         action = "立即重置",
         onBack = onBack,
+        // 三个输入字段：用户名、账号、新密码
         fields = listOf("用户名", "账号", "新密码"),
         loading = loading,
         message = message,
@@ -72,6 +109,20 @@ fun ForgotPasswordScreen(
     )
 }
 
+/**
+ * 用户注册页面
+ *
+ * 封装了 AuthCardScreen 的注册表单，包含 4 个字段（用户名、账号、密码、确认密码）。
+ * 在客户端进行多级验证：用户名和账号非空、账号至少 3 字符、
+ * 密码非空且至少 6 位、两次密码输入一致。验证失败时在当前页面
+ * 显示错误提示而非调用后端。
+ *
+ * @param onBack 返回回调
+ * @param loading 是否正在提交中
+ * @param message 服务端返回的提示消息
+ * @param onSubmit 提交回调，参数依次为用户名、账号、密码
+ * @param modifier 应用于根布局的 Modifier
+ */
 @Composable
 fun RegisterScreen(
     onBack: () -> Unit,
@@ -80,6 +131,7 @@ fun RegisterScreen(
     onSubmit: (username: String, account: String, password: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 客户端验证错误提示状态
     val validationErrorState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
     AuthCardScreen(
@@ -87,8 +139,10 @@ fun RegisterScreen(
         subtitle = "加入书友会，与千万书友共同探索文学之美",
         action = "立即注册",
         onBack = onBack,
+        // 四个输入字段：用户名、账号、密码、确认密码
         fields = listOf("用户名", "账号", "密码", "确认密码"),
         loading = loading,
+        // 优先显示客户端验证错误，其次显示服务端消息
         message = validationErrorState.value ?: message,
         onSubmit = { values ->
             validationErrorState.value = null
@@ -97,6 +151,7 @@ fun RegisterScreen(
             val password = values.getOrNull(2).orEmpty()
             val confirmPassword = values.getOrNull(3).orEmpty()
 
+            // 客户端多级验证：逐字段检查，失败则设置错误状态并中断提交
             if (username.isBlank()) {
                 validationErrorState.value = "请输入用户名"
                 return@AuthCardScreen
@@ -122,11 +177,28 @@ fun RegisterScreen(
                 return@AuthCardScreen
             }
 
+            // 所有验证通过，调用后端提交
             onSubmit(username, account, password)
         }
     )
 }
 
+/**
+ * 通用认证表单卡片（私有组件）
+ *
+ * 为登录、注册和忘记密码页面提供统一的表单 UI。
+ * 包含标题、副标题、多个输入字段（密码字段自动应用 PasswordVisualTransformation）、
+ * 渐变操作按钮和返回登录按钮。
+ *
+ * @param title 卡片标题（大号加粗文字）
+ * @param subtitle 卡片副标题/说明文字
+ * @param action 按钮上的操作文字（如"立即注册"、"立即重置"）
+ * @param onBack 返回登录页面的回调
+ * @param fields 表单字段标签列表，每个标签对应一个 OutlinedTextField
+ * @param loading 是否正在加载（禁用提交按钮）
+ * @param message 提示消息，非空时在按钮上方显示
+ * @param onSubmit 提交回调，参数为所有字段的当前值列表
+ */
 @Composable
 private fun AuthCardScreen(
     title: String,
@@ -138,6 +210,7 @@ private fun AuthCardScreen(
     message: String?,
     onSubmit: (List<String>) -> Unit
 ) {
+    // 为每个字段创建独立的状态变量
     val values = fields.map { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") } }
     Column(
         Modifier
@@ -150,6 +223,7 @@ private fun AuthCardScreen(
     ) {
         Spacer(Modifier.height(20.dp))
 
+        // 页面标题：大号加粗
         Text(
             title,
             fontFamily = FontFamily.Default,
@@ -157,8 +231,10 @@ private fun AuthCardScreen(
             fontSize = 32.sp,
             color = MaterialTheme.colorScheme.onSurface
         )
+        // 页面副标题：灰色说明文字
         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 22.sp)
 
+        // 表单卡片：圆角 24dp，带边框和阴影
         Card(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -166,8 +242,9 @@ private fun AuthCardScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // 遍历字段生成输入框
                 fields.forEachIndexed { idx, f ->
-                    val isPassword = f.contains("密码")
+                    val isPassword = f.contains("密码")  // 密码类型字段应用 PasswordVisualTransformation
                     OutlinedTextField(
                         value = values[idx].value,
                         onValueChange = { values[idx].value = it },
@@ -184,10 +261,12 @@ private fun AuthCardScreen(
                     )
                 }
 
+                // 提示消息（错误/状态提示）
                 if (!message.isNullOrBlank()) {
                     Text(message, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
 
+                // 提交按钮：全圆角（药丸形），渐变背景
                 Button(
                     onClick = { onSubmit(values.map { it.value.trim() }) },
                     enabled = !loading,
@@ -208,6 +287,7 @@ private fun AuthCardScreen(
                     }
                 }
 
+                // 返回登录按钮：左箭头 + 文字
                 TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(6.dp))
@@ -218,6 +298,20 @@ private fun AuthCardScreen(
     }
 }
 
+/**
+ * 我的发布管理页面
+ *
+ * 展示当前用户发布的所有帖子，提供编辑（内联 AlertDialog）和删除功能。
+ * 顶部展示两个统计卡片（总发布数、收获赞数），帖子列表使用三种交替样式
+ * （PostImageCard、PostQuoteCard、PostTextCard）循环渲染以增加视觉多样性。
+ *
+ * @param onBack 返回回调
+ * @param onEditPost 编辑帖子回调，参数为帖子 ID 和新内容
+ * @param onDeletePost 删除帖子回调（挂起函数），参数为帖子 ID，返回是否成功
+ * @param loadUserPosts 加载用户帖子的挂起函数
+ * @param currentUserId 当前登录用户 ID（预留，用于权限判断）
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyPostsScreen(
@@ -228,15 +322,19 @@ fun MyPostsScreen(
     currentUserId: Long = 0L,
     modifier: Modifier = Modifier
 ) {
+    // 使用 produceState 异步加载帖子列表
     val postsState = androidx.compose.runtime.produceState(initialValue = emptyList<com.bookmate.app.data.model.PostDto>()) {
         value = loadUserPosts()
     }
     val posts = androidx.compose.runtime.remember(postsState.value) { postsState.value.toMutableList() }
+    // 编辑状态：当前正在编辑的帖子索引
     val editingIndex = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     val editingText = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    // 操作提示消息
     val tip = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
+    /** 开始编辑指定索引的帖子 */
     fun beginEdit(index: Int) {
         if (index in posts.indices) {
             editingIndex.value = index
@@ -244,6 +342,7 @@ fun MyPostsScreen(
         }
     }
 
+    /** 保存编辑内容并提交 */
     fun saveEdit() {
         val idx = editingIndex.value ?: return
         if (idx in posts.indices) {
@@ -259,6 +358,7 @@ fun MyPostsScreen(
         editingIndex.value = null
     }
 
+    // 编辑对话框：当 editingIndex 非空时弹出 AlertDialog
     editingIndex.value?.let {
         AlertDialog(
             onDismissRequest = { editingIndex.value = null },
@@ -279,6 +379,7 @@ fun MyPostsScreen(
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     ) {
+        // 顶部导航栏
         TopAppBar(
             title = { Text("我的发布", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             navigationIcon = {
@@ -289,10 +390,12 @@ fun MyPostsScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
+        // 统计卡片行：总发布数 + 收获赞数
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 总发布数卡片（主色容器）
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
@@ -303,6 +406,7 @@ fun MyPostsScreen(
                     Text("总发布", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            // 收获赞数卡片（次要色容器）：统计所有帖子的赞数之和
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
@@ -317,8 +421,10 @@ fun MyPostsScreen(
 
         Spacer(Modifier.height(12.dp))
 
+        // 操作提示消息
         tip.value?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp)) }
 
+        // 空状态：无帖子时显示引导文字
         if (posts.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,6 +433,7 @@ fun MyPostsScreen(
                 }
             }
         } else {
+            // 帖子列表：按索引 mod 3 交替使用三种卡片样式
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -373,6 +480,17 @@ fun MyPostsScreen(
     }
 }
 
+/**
+ * 图片样式帖子卡片（私有组件）
+ *
+ * 用于 MyPostsScreen 中的第一种帖子展示样式。
+ * 顶部显示图片图标和日期，正文区域下方有一个渐变背景的占位图片区域。
+ *
+ * @param content 帖子正文内容
+ * @param createdAt 帖子创建时间（取前 10 字符显示）
+ * @param onDelete 删除按钮点击回调
+ * @param onEdit 编辑按钮点击回调
+ */
 @Composable
 private fun PostImageCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
     Card(
@@ -381,6 +499,7 @@ private fun PostImageCard(content: String, createdAt: String, onDelete: () -> Un
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
+            // 头部行：图片图标 + 日期
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
@@ -389,8 +508,10 @@ private fun PostImageCard(content: String, createdAt: String, onDelete: () -> Un
                 Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
             }
             Spacer(Modifier.height(12.dp))
+            // 帖子正文
             Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 26.sp, fontSize = 16.sp, fontFamily = FontFamily.Default, letterSpacing = 0.2.sp)
             Spacer(Modifier.height(10.dp))
+            // 占位图片区域：渐变背景模拟配图
             Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(
                 Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)))
             ))
@@ -400,6 +521,17 @@ private fun PostImageCard(content: String, createdAt: String, onDelete: () -> Un
     }
 }
 
+/**
+ * 引用样式帖子卡片（私有组件）
+ *
+ * 用于 MyPostsScreen 中的第二种帖子展示样式。
+ * 左侧有彩色竖条装饰，正文使用斜体大字号引用风��显示。
+ *
+ * @param content 帖子正文内容
+ * @param createdAt 帖子创建时间
+ * @param onDelete 删除按钮点击回调
+ * @param onEdit 编辑按钮点击回调
+ */
 @Composable
 private fun PostQuoteCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
     Card(
@@ -407,15 +539,19 @@ private fun PostQuoteCard(content: String, createdAt: String, onDelete: () -> Un
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
+        // IntrinsicSize.Min 确保左侧彩色条与内容等高
         Row(Modifier.height(IntrinsicSize.Min)) {
+            // 左侧彩色竖条装饰
             Box(Modifier.width(4.dp).fillMaxHeight().background(MaterialTheme.colorScheme.secondary))
             Column(Modifier.padding(16.dp)) {
+                // 头部行：引用图标 + 日期
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.FormatQuote, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
                 }
                 Spacer(Modifier.height(10.dp))
+                // 帖子正文：斜体大字号，轻字重
                 Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 28.sp, fontStyle = FontStyle.Italic, fontSize = 20.sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Default, letterSpacing = 0.3.sp)
                 Spacer(Modifier.height(8.dp))
                 ActionRow(onDelete, onEdit)
@@ -424,6 +560,17 @@ private fun PostQuoteCard(content: String, createdAt: String, onDelete: () -> Un
     }
 }
 
+/**
+ * 纯文本样式帖子卡片（私有组件）
+ *
+ * 用于 MyPostsScreen 中的第三种帖子展示样式。
+ * 顶部圆形图标背景 + 日期，正文为纯文本。
+ *
+ * @param content 帖子正文内容
+ * @param createdAt 帖子创建时间
+ * @param onDelete 删除按钮点击回调
+ * @param onEdit 编辑按钮点击回调
+ */
 @Composable
 private fun PostTextCard(content: String, createdAt: String, onDelete: () -> Unit, onEdit: () -> Unit) {
     Card(
@@ -432,6 +579,7 @@ private fun PostTextCard(content: String, createdAt: String, onDelete: () -> Uni
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
+            // 头部行：文章图标（圆形背景）+ 日期
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiaryContainer), contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Outlined.Article, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
@@ -440,6 +588,7 @@ private fun PostTextCard(content: String, createdAt: String, onDelete: () -> Uni
                 Text(createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Default)
             }
             Spacer(Modifier.height(12.dp))
+            // 帖子正文
             Text(content, color = MaterialTheme.colorScheme.onSurface, lineHeight = 26.sp, fontSize = 16.sp, fontFamily = FontFamily.Default, letterSpacing = 0.2.sp)
             Spacer(Modifier.height(8.dp))
             ActionRow(onDelete, onEdit)
@@ -447,6 +596,15 @@ private fun PostTextCard(content: String, createdAt: String, onDelete: () -> Uni
     }
 }
 
+/**
+ * 通用操作按钮行（私有组件）
+ *
+ * 包含"编辑"和"删除"两个 TextButton，分别对应编辑和删除操作。
+ * 删除按钮文字使用 error 颜色以警示用户。
+ *
+ * @param onDelete 删除按钮点击回调
+ * @param onEdit 编辑按钮点击回调
+ */
 @Composable
 private fun ActionRow(onDelete: () -> Unit, onEdit: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -463,6 +621,18 @@ private fun ActionRow(onDelete: () -> Unit, onEdit: () -> Unit) {
     }
 }
 
+/**
+ * 我的收藏页面
+ *
+ * 使用 ProfileSubScreen 通用模板展示用户的收藏内容列表。
+ * 每条收藏显示格式为"备注：《书名》"，支持编辑和删除操作。
+ *
+ * @param onBack 返回回调
+ * @param loadItems 加载收藏列表的挂起函数
+ * @param onDelete 删除收藏的回调，返回是否成功
+ * @param onEdit 编辑收藏的回调，参数为 ID、新备注、新书名
+ * @param modifier 应用于根布局的 Modifier
+ */
 @Composable
 fun FavoritesScreen(
     onBack: () -> Unit,
@@ -471,12 +641,14 @@ fun FavoritesScreen(
     onEdit: suspend (Long, String, String) -> Boolean,
     modifier: Modifier = Modifier
 ) {
+    // 异步加载收藏数据
     val itemsState = androidx.compose.runtime.produceState(initialValue = emptyList<com.bookmate.app.data.model.FavoriteItemDto>()) {
         value = loadItems()
     }
     val items = androidx.compose.runtime.remember(itemsState.value) { itemsState.value.toMutableList() }
     ProfileSubScreen(
         title = "我的收藏",
+        // 格式化收藏项为 "备注：《书名》" 格式
         entries = items.map { it.id to ("${it.note}：《${it.title}》") },
         onBack = onBack,
         onDelete = { id -> onDelete(id) },
@@ -484,10 +656,23 @@ fun FavoritesScreen(
         statTotalLabel = "总收藏",
         statTotalValue = items.size.toString(),
         statSecondaryLabel = "本周新增",
-        statSecondaryValue = items.take(7).size.toString()
+        statSecondaryValue = items.take(7).size.toString()  // 取前 7 条作为本周新增
     )
 }
 
+/**
+ * 阅读历史页面
+ *
+ * 展示用户的阅读历史记录列表，每条记录显示书名（加书名号）和阅读进度。
+ * 支持内联编辑（AlertDialog 修改书名和进度）和删除操作。
+ * 顶部统计卡片显示总记录数和近 7 天阅读数。
+ *
+ * @param onBack 返回回调
+ * @param loadItems 加载阅读历史列表的挂起函数
+ * @param onDelete 删除阅读记录的回调
+ * @param onEdit 编辑阅读记录的回调，参数为 ID、新书名、新进度
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingHistoryScreen(
@@ -497,20 +682,24 @@ fun ReadingHistoryScreen(
     onEdit: suspend (Long, String, String) -> Boolean,
     modifier: Modifier = Modifier
 ) {
+    // 异步加载阅读历史数据
     val itemsState = androidx.compose.runtime.produceState(initialValue = emptyList<com.bookmate.app.data.model.ReadingHistoryDto>()) {
         value = loadItems()
     }
     val items = remember { androidx.compose.runtime.mutableStateListOf<com.bookmate.app.data.model.ReadingHistoryDto>() }
+    // 数据变化时同步到可变更列表
     LaunchedEffect(itemsState.value) {
         items.clear()
         items.addAll(itemsState.value)
     }
     val scope = rememberCoroutineScope()
     val tip = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    // 编辑状态：选中的项索引和原数据
     val editing = remember { androidx.compose.runtime.mutableStateOf<Pair<Int, com.bookmate.app.data.model.ReadingHistoryDto>?>(null) }
     val editTitle = remember { androidx.compose.runtime.mutableStateOf("") }
     val editProgress = remember { androidx.compose.runtime.mutableStateOf("") }
 
+    // 编辑对话框
     editing.value?.let { (_, item) ->
         AlertDialog(
             onDismissRequest = { editing.value = null },
@@ -551,6 +740,7 @@ fun ReadingHistoryScreen(
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     ) {
+        // 顶部导航栏
         TopAppBar(
             title = { Text("阅读历史", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             navigationIcon = {
@@ -561,6 +751,7 @@ fun ReadingHistoryScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
+        // 统计卡片行：历史记录总数 + 近 7 天阅读数
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -590,10 +781,12 @@ fun ReadingHistoryScreen(
 
         Spacer(Modifier.height(12.dp))
 
+        // 操作提示消息
         tip.value?.let {
             Text(it, modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
         }
 
+        // 空状态：无阅读记录
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -602,6 +795,7 @@ fun ReadingHistoryScreen(
                 }
             }
         } else {
+            // 阅读历史列表
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
@@ -615,6 +809,7 @@ fun ReadingHistoryScreen(
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column(Modifier.padding(16.dp)) {
+                            // 头部行：书本图标 + 书名（需添加"《》"） + 进度
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -644,6 +839,7 @@ fun ReadingHistoryScreen(
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
+                            // 操作按钮行：编辑 + 删除
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
                                     editing.value = idx to item
@@ -678,6 +874,23 @@ fun ReadingHistoryScreen(
     }
 }
 
+/**
+ * 个人资料子页面通用模板（私有组件）
+ *
+ * 为收藏页、阅读历史页等提供统一布局模板。
+ * 包含顶部导航栏、两个迷你统计卡片、条目列表（每项支持编辑和删除）。
+ * 编辑通过 AlertDialog 弹窗实现，字段标签根据 title 动态调整。
+ *
+ * @param title 页面标题
+ * @param entries 条目列表，每项为 (ID, 显示文本) 的 Pair
+ * @param onBack 返回回调
+ * @param onDelete 删除回调（挂起函数），返回是否成功
+ * @param onEdit 编辑回调（挂起函数），参数为 ID、标题、附加信息
+ * @param statTotalLabel 第一个统计卡片的标签
+ * @param statTotalValue 第一个统计卡片的值
+ * @param statSecondaryLabel 第二个统计卡片的标签
+ * @param statSecondaryValue 第二个统计卡片的值
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileSubScreen(
@@ -698,6 +911,13 @@ private fun ProfileSubScreen(
     val editTitle = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     val editExtra = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
 
+    /**
+     * 解析条目显示文本为标题和附加信息两部分
+     *
+     * 支持两种格式：
+     * - "备注：《书名》" 格式：拆分为书名和备注
+     * - "《书名》· 进度" 格式：拆分为书名和进度
+     */
     fun parseEntry(value: String): Pair<String, String> {
         return if (value.contains("：《") && value.endsWith("》")) {
             val note = value.substringBefore("：《")
@@ -712,6 +932,7 @@ private fun ProfileSubScreen(
         }
     }
 
+    // 编辑对话框
     editing.value?.let { editingState ->
         AlertDialog(
             onDismissRequest = { editing.value = null },
@@ -728,6 +949,7 @@ private fun ProfileSubScreen(
                         value = editExtra.value,
                         onValueChange = { editExtra.value = it },
                         modifier = Modifier.fillMaxWidth(),
+                        // 根据页面标题动态设置字段标签
                         label = { Text(if (title == "我的收藏") "备注" else "进度") }
                     )
                 }
@@ -743,6 +965,7 @@ private fun ProfileSubScreen(
                             scope.launch {
                                 val ok = onEdit(id, titleValue, extraValue)
                                 if (ok) {
+                                    // 更新本地条目的显示文本
                                     localEntries[idx] = if (title == "我的收藏") {
                                         id to "${extraValue.ifBlank { "收藏" }}：《${titleValue}》"
                                     } else {
@@ -770,6 +993,7 @@ private fun ProfileSubScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // 顶部导航栏
         TopAppBar(
             title = {
                 Text(
@@ -784,6 +1008,7 @@ private fun ProfileSubScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
 
+        // 统计卡片行
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatMini(statTotalValue, statTotalLabel, Modifier.weight(1f))
             StatMini(statSecondaryValue, statSecondaryLabel, Modifier.weight(1f))
@@ -791,6 +1016,7 @@ private fun ProfileSubScreen(
 
         tip.value?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
 
+        // 条目列表：每项显示"收藏于近期"标签、斜体内容、编辑/删除按钮
         localEntries.forEachIndexed { idx, entry ->
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -833,6 +1059,15 @@ private fun ProfileSubScreen(
     }
 }
 
+/**
+ * 迷你统计卡片（私有组件）
+ *
+ * 用于 ProfileSubScreen 顶部展示两个并排的小型统计指标。
+ *
+ * @param value 统计数据值（字符串）
+ * @param label 统计数据标签
+ * @param modifier 应用于卡片的 Modifier
+ */
 @Composable
 private fun StatMini(value: String, label: String, modifier: Modifier = Modifier) {
     Card(
@@ -847,8 +1082,35 @@ private fun StatMini(value: String, label: String, modifier: Modifier = Modifier
     }
 }
 
+/**
+ * 书架书籍引用数据模型
+ *
+ * 用于 CreatePostScreen 中关联书籍功能的轻量数据模型。
+ *
+ * @param display 显示给用户的书籍描述字符串（如"《三体》—— 刘慈欣"）
+ * @param title 书籍标题（用于拼接 #关联书籍 标签）
+ * @param bookId 书籍在数据库中的唯一 ID
+ */
 data class ShelfBookRef(val display: String, val title: String, val bookId: Long)
 
+/**
+ * 创建帖子页面
+ *
+ * 完整的发帖表单，支持以下功能：
+ * - 文本输入（OutlinedTextField，210dp 高度）
+ * - 图片上传（通过 ContentResolver 读取、Base64 编码后上传）
+ * - AI 润色（调用 onAiPolish 优化文本内容）
+ * - 关联书籍（从书架列表中选择，自动添加 #关联书籍 标签）
+ * - 图片预览卡片（可移除）
+ * - 关联书籍选择对话框（AlertDialog，列表选择 + 取消关联）
+ *
+ * @param onBack 返回/取消回调
+ * @param onPublish 发布回调，参数为最终内容和关联书籍 ID（可为 null）
+ * @param onUploadImage 图片上传回调，参数为文件名、MIME 类型、Base64 数据、结果回调
+ * @param onAiPolish AI 润色回调，参数为原始文本和结果回调
+ * @param shelfBooks 用户书架中的书籍列表，用于关联书籍功能
+ * @param modifier 应用于根布局的 Modifier
+ */
 @Composable
 fun CreatePostScreen(
     onBack: () -> Unit,
@@ -866,6 +1128,7 @@ fun CreatePostScreen(
     val linkedBook = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<ShelfBookRef?>(null) }
     val showBookChooser = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val isUploading = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // 图片选择器启动器：通过 GetContent 协议选择任意图片
     val pickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
     ) { uri ->
@@ -879,6 +1142,7 @@ fun CreatePostScreen(
                     else -> "jpg"
                 }
                 val fileName = "upload_${System.currentTimeMillis()}.$ext"
+                // 读取图片字节并 Base64 编码
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
                 if (bytes.isNotEmpty()) {
                     val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
@@ -906,9 +1170,11 @@ fun CreatePostScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 顶部操作行：取消按钮 + 标题 + 发布按钮
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("取消") }
             Text("发布动态", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold)
+            // 发布按钮：渐变背景，上传中时显示"上传中..."并禁用
             Button(
                 onClick = {
                     if (isUploading.value) {
@@ -917,12 +1183,14 @@ fun CreatePostScreen(
                     }
                     val text = content.value.trim()
                     if (text.isNotBlank()) {
+                        // 如果有上传图片 URL，将 Markdown 图片语法追加到文本末尾
                         val finalContent = if (uploadedUrl.value != null) {
                             "$text\n\n![图片](${uploadedUrl.value})"
                         } else text
                         val bookId = linkedBook.value?.bookId
                         onPublish(finalContent, bookId)
                         postedMessage.value = "已提交发布"
+                        // 重置所有表单状态
                         content.value = ""
                         uploadedUrl.value = null
                         pickedImageUri.value = null
@@ -942,6 +1210,7 @@ fun CreatePostScreen(
                     Modifier
                         .background(
                             Brush.horizontalGradient(
+                                // 水平渐变按钮背景
                                 listOf(
                                     MaterialTheme.colorScheme.primary,
                                     MaterialTheme.colorScheme.primary
@@ -959,6 +1228,7 @@ fun CreatePostScreen(
             }
         }
 
+        // 文本输入区：占位文字引导用户输入
         OutlinedTextField(
             value = content.value,
             onValueChange = { content.value = it },
@@ -966,17 +1236,19 @@ fun CreatePostScreen(
             placeholder = { Text("分享你对这本书的见解，或者此时此刻的读书心情...") }
         )
 
+        // 状态提示消息
         postedMessage.value?.let {
             Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
         }
 
-        // Image preview card
+        // 图片预览卡片：当选中图片 URI 非空时显示
         if (pickedImageUri.value != null) {
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 图片预览（使用 AsyncImage 加载本地 URI）
                     coil.compose.AsyncImage(
                         model = pickedImageUri.value,
                         contentDescription = "预览",
@@ -989,6 +1261,7 @@ fun CreatePostScreen(
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // 移除按钮：清除图片 URI 和上传 URL
                         TextButton(onClick = {
                             pickedImageUri.value = null
                             uploadedUrl.value = null
@@ -1001,7 +1274,9 @@ fun CreatePostScreen(
             }
         }
 
+        // 功能操作栏：AI 润色、添加图片、关联书籍
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // AI 润色按钮
             AssistChip(onClick = {
                 val raw = content.value.trim()
                 if (raw.isBlank()) {
@@ -1018,9 +1293,11 @@ fun CreatePostScreen(
                     }
                 }
             }, label = { Text("AI 润色") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null) })
+            // 添加图片按钮：启动图片选择器
             AssistChip(onClick = {
                 pickerLauncher.launch("image/*")
             }, label = { Text("添加图片") }, leadingIcon = { Icon(Icons.Outlined.AddPhotoAlternate, null) })
+            // 关联书籍按钮
             AssistChip(onClick = {
                 if (shelfBooks.isEmpty()) {
                     postedMessage.value = "书架为空，请先添加书籍"
@@ -1030,7 +1307,7 @@ fun CreatePostScreen(
             }, label = { Text("关联书籍") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) })
         }
 
-        // Book chooser dialog
+        // 关联书籍选择对话框：列出书架中所有书籍供选择
         if (showBookChooser.value) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showBookChooser.value = false },
@@ -1042,6 +1319,7 @@ fun CreatePostScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     linkedBook.value = book
+                                    // 在正文末尾自动添加 #关联书籍 标签
                                     val suffix = "\n\n#关联书籍 ${book.display}"
                                     if (!content.value.contains("#关联书籍")) {
                                         content.value = (content.value + suffix).trim()
@@ -1065,6 +1343,7 @@ fun CreatePostScreen(
                                 }
                             }
                         }
+                        // 取消关联按钮：仅当已有关联书籍时显示
                         if (linkedBook.value != null) {
                             Spacer(Modifier.height(8.dp))
                             TextButton(onClick = {
@@ -1084,14 +1363,14 @@ fun CreatePostScreen(
             )
         }
 
-        // Linked book card
+        // 关联书籍信息卡片：显示当前关联状态
         Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(linkedBook.value?.display ?: "未关联书籍", fontWeight = FontWeight.SemiBold)
-                    Text(linkedBook.value?.title ?: "点击上方“关联书籍”选择书架中的书", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(linkedBook.value?.title ?: "点击上方「关联书籍」选择书架中的书", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable {
                     if (shelfBooks.isNotEmpty()) showBookChooser.value = true
@@ -1101,6 +1380,17 @@ fun CreatePostScreen(
     }
 }
 
+/**
+ * 社区分类浏览页面
+ *
+ * 展示社区内容的三个 Tab：推荐（AI 驱动的推荐书单）、书评（最新书评帖子）、
+ * 精华（高赞帖子）。每个 Tab 通过 AssistChip 切换，内容通过 repository 获取。
+ *
+ * @param title 初始选中的 Tab 标题（"推荐"、"书评"或"精华"）
+ * @param onBack 返回回调
+ * @param repository 数据仓库实例（用于获取帖子和 AI 推荐内容）
+ * @param modifier 应用于根布局的 Modifier
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityCategoryScreen(
@@ -1117,11 +1407,13 @@ fun CommunityCategoryScreen(
     val categoryLoading = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val aiRecommendation = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
+    // Tab 切换时加载对应数据
     androidx.compose.runtime.LaunchedEffect(currentTab.value) {
         if (repository != null) {
             categoryLoading.value = true
             when (currentTab.value) {
                 "推荐" -> {
+                    // AI 推荐内容仅加载一次（缓存逻辑）
                     if (aiRecommendation.value == null) {
                         val result = repository.chat("请为社区推荐热门书评和精选内容，用一句话概括", emptyList())
                         aiRecommendation.value = result
@@ -1132,6 +1424,7 @@ fun CommunityCategoryScreen(
                     categoryPosts.value = page?.items ?: emptyList()
                 }
                 "精华" -> {
+                    // 精华 Tab：获取帖子并按赞数过滤（>10 赞视为精华）
                     val page = repository.getPostsPage(0, 20)
                     categoryPosts.value = page?.items?.filter { it.likes > 10 } ?: emptyList()
                 }
@@ -1144,12 +1437,14 @@ fun CommunityCategoryScreen(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 顶部导航栏
         TopAppBar(
             title = { Text("社区", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
 
+        // Tab 筛选芯片行：推荐/书评/精华，选中时高亮为主色
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("推荐", "书评", "精华").forEach {
                 val active = it == currentTab.value
@@ -1166,10 +1461,12 @@ fun CommunityCategoryScreen(
 
         tip.value?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
 
+        // 加载指示器
         if (categoryLoading.value) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.primary)
         }
 
+        // 根据当前 Tab 渲染不同内容
         when (currentTab.value) {
             "推荐" -> RecommendBody(
                 aiContent = aiRecommendation.value,
@@ -1190,7 +1487,9 @@ fun CommunityCategoryScreen(
                             Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.13f))) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(post.authorName ?: "书友", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    // 仅显示前 120 字符预览
                                     Text(post.content.take(120), color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 22.sp)
+                                    // 互动数据行：点赞数 + 评论数
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Outlined.FavoriteBorder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Spacer(Modifier.width(4.dp))
@@ -1205,7 +1504,7 @@ fun CommunityCategoryScreen(
                         }
                     }
                 } else {
-                    ReviewBody()
+                    ReviewBody()  // 无帖时显示空状态
                 }
             }
             "精华" -> {
@@ -1216,6 +1515,7 @@ fun CommunityCategoryScreen(
                             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.13f))) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(post.authorName ?: "精选作者", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    // 显示前 100 字符预览，大号半粗体
                                     Text(post.content.take(100), fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                                     Text("${post.likes} 人点赞 · ${post.comments} 条评论", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                 }
@@ -1223,7 +1523,7 @@ fun CommunityCategoryScreen(
                         }
                     }
                 } else {
-                    FeaturedBody()
+                    FeaturedBody()  // 无帖时显示空状态
                 }
             }
             else -> RecommendBody(
@@ -1234,15 +1534,26 @@ fun CommunityCategoryScreen(
     }
 }
 
+/**
+ * 推荐 Tab 内容区域（私有组件）
+ *
+ * 显示 AI 驱动的社区推荐内容。当有 AI 内容时显示摘要和"查看完整书单"按钮，
+ * 无内容时显示加载中的占位文字。
+ *
+ * @param aiContent AI 生成的内容（可为 null）
+ * @param onOpenList 点击"查看完整书单"的回调
+ */
 @Composable
 private fun RecommendBody(aiContent: String? = null, onOpenList: () -> Unit) {
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("AI 深度解析 · 晨间灵感", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             if (aiContent != null) {
+                // 显示 AI 内容的前 30 字符作为标题，前 100 字符作为描述
                 Text(aiContent.take(30), fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
                 Text(aiContent.take(100), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
+                // AI 内容加载中的占位文字
                 Text("AI 正在为你分析阅读偏好...", fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
                 Text("基于你的阅读历史，生成个性化推荐书单", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -1251,6 +1562,11 @@ private fun RecommendBody(aiContent: String? = null, onOpenList: () -> Unit) {
     }
 }
 
+/**
+ * 书评 Tab 空状态组件（私有组件）
+ *
+ * 当书评列表中无内容时显示的占位引导界面。
+ */
 @Composable
 private fun ReviewBody() {
     Box(
@@ -1280,6 +1596,11 @@ private fun ReviewBody() {
     }
 }
 
+/**
+ * 精华 Tab 空状态组件（私有组件）
+ *
+ * 当精华列表中无内容时显示的占位引导界面。
+ */
 @Composable
 private fun FeaturedBody() {
     Box(
@@ -1309,6 +1630,19 @@ private fun FeaturedBody() {
     }
 }
 
+/**
+ * 离线下载管理页面
+ *
+ * 展示用户已离线下载到本地的书籍列表。每本书显示图标、书名、阅读进度，
+ * 并提供"继续阅读"和"删除离线"两个操作按钮。
+ * 空状态时提示用户通过书籍详情页的"离线下载"功能缓存书籍。
+ *
+ * @param downloadManager 离线下载管理器，用于检查每本书的下载状态
+ * @param shelf 用户书架中的书籍列表
+ * @param onBack 返回回调
+ * @param onOpenReader 打开阅读器的回调，参数为要打开的书籍
+ * @param onDeleteBook 删除离线书籍的回调，参数为书籍 ID
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfflineDownloadsScreen(
@@ -1318,6 +1652,7 @@ fun OfflineDownloadsScreen(
     onOpenReader: (com.bookmate.app.data.model.BookshelfItemDto) -> Unit,
     onDeleteBook: (Long) -> Unit = {}
 ) {
+    // 过滤书架中已下载的书籍
     val downloadedBooks = remember(shelf) {
         shelf.filter { downloadManager.isBookDownloaded(it.bookId) }
     }
@@ -1325,6 +1660,7 @@ fun OfflineDownloadsScreen(
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     ) {
+        // 顶部导航栏
         TopAppBar(
             title = { Text("离线下载") },
             navigationIcon = {
@@ -1335,6 +1671,7 @@ fun OfflineDownloadsScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
 
+        // 空状态：无离线书籍时显示引导提示
         if (downloadedBooks.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1348,13 +1685,14 @@ fun OfflineDownloadsScreen(
                     Text("暂无离线书籍", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "在书籍详情页点击“离线下载”即可缓存到本地",
+                        "在书籍详情页点击「离线下载」即可缓存到本地",
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         fontSize = 12.sp
                     )
                 }
             }
         } else {
+            // 离线书籍列表
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1363,7 +1701,7 @@ fun OfflineDownloadsScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenReader(book) },
+                            .clickable { onOpenReader(book) },  // 点击整张卡片也可打开阅读器
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
@@ -1372,6 +1710,7 @@ fun OfflineDownloadsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            // 已下载状态图标（主色对勾）
                             Icon(
                                 Icons.Outlined.DownloadDone,
                                 null,
@@ -1385,9 +1724,11 @@ fun OfflineDownloadsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            // 继续阅读按钮
                             TextButton(onClick = { onOpenReader(book) }) {
                                 Text("继续阅读")
                             }
+                            // 删除离线缓存按钮（error 色图标）
                             IconButton(onClick = { onDeleteBook(book.bookId) }) {
                                 Icon(
                                     Icons.Outlined.Delete,

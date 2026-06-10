@@ -16,5 +16,5 @@ object ServerConfig {
      *
      * 注意：必须以 "/" 结尾，Retrofit 要求 baseUrl 以斜杠结束。
      */
-    var BASE_URL = "http://[REDACTED-SERVER-IP]:8080/"
+    var BASE_URL = "http://your-server-ip:8080/"
 }

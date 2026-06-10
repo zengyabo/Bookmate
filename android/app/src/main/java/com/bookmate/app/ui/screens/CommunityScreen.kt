@@ -656,7 +656,7 @@ fun ShareDialog(
                                 modifier = Modifier.clickable {
                                     if (label == "系统分享") {
                                         // 构造分享文本并调用系统分享 Intent
-                                        val shareText = "$postContent\n\n打开Bookmate查看：http://[REDACTED-SERVER-IP]:8080/post/$postId"
+                                        val shareText = "$postContent\n\n打开Bookmate查看：bookmate://post/$postId"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
                                             putExtra(Intent.EXTRA_TEXT, shareText)

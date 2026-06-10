@@ -32,18 +32,18 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="bookmate" android:host="book" android:pathPrefix="/" />
             </intent-filter>
-            <!-- HTTP 深链: http://[REDACTED-SERVER-IP]:8080/post/123 （微信等App可点击） -->
+            <!-- HTTP 深链: http://your-domain.com:8080/post/123 （微信等App可点击） -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" android:host="[REDACTED-SERVER-IP]" android:port="8080" android:pathPrefix="/post/" />
+                <data android:scheme="http" android:host="your-domain.com" android:port="8080" android:pathPrefix="/post/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" android:host="[REDACTED-SERVER-IP]" android:port="8080" android:pathPrefix="/book/" />
+                <data android:scheme="http" android:host="your-domain.com" android:port="8080" android:pathPrefix="/book/" />
             </intent-filter>
         </activity>
 

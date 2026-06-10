@@ -161,7 +161,7 @@ fun AchievementScreen(
             confirmButton = {
                 TextButton(onClick = {
                     // 构建分享文案，包含成就信息、阅读数据和 App 链接
-                    val shareText = "我在 Bookmate 解锁了成就「${ach.name}」！${ach.description}\n\n已读 ${totalBooks} 本书，阅读 ${totalMinutes/60}h${totalMinutes%60}m。\n以书会友，来找我一起读书吧！\nhttp://[REDACTED-SERVER-IP]:8080/"
+                    val shareText = "我在 Bookmate 解锁了成就「${ach.name}」！${ach.description}\n\n已读 ${totalBooks} 本书，阅读 ${totalMinutes/60}h${totalMinutes%60}m。\n以书会友，来找我一起读书吧！"
                     // 通过 Android 系统分享 Intent 发送
                     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"

@@ -15,6 +15,7 @@ build/
 
 # ====== Backend ======
 backend/build/
+backend/bin/
 backend/.gradle/
 backend/out/
 *.class
@@ -47,3 +48,4 @@ firebase-service-account.json
 *.key
 .env
 .env.*
+bookmate-7f786-firebase-adminsdk-fbsvc-e10f436499.json

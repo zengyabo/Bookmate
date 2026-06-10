@@ -219,12 +219,12 @@ class MainActivity : ComponentActivity() {
         val data = intent.data ?: return
         val rawPath = data.path ?: return
         when {
-            // bookmate://post/123  or  http://[REDACTED-SERVER-IP]:8080/post/123
+            // bookmate://post/123  or  http://your-server:8080/post/123
             data.host == "post" || rawPath.startsWith("/post/") -> {
                 val id = rawPath.removePrefix("/post/").trim().toLongOrNull()
                 if (id != null) pendingDeepLinkPostId = id
             }
-            // bookmate://book/123  or  http://[REDACTED-SERVER-IP]:8080/book/123
+            // bookmate://book/123  or  http://your-server:8080/book/123
             data.host == "book" || rawPath.startsWith("/book/") -> {
                 val id = rawPath.removePrefix("/book/").trim().toLongOrNull()
                 if (id != null) pendingDeepLinkBookId = id
@@ -1114,7 +1114,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             ShareCompat.IntentBuilder(activity)
                                 .setType("text/plain")
                                 .setSubject("书友社区动态")
-                                .setText("${post.content.take(50)}...\n\n打开书友App查看详情：http://[REDACTED-SERVER-IP]:8080/post/${post.id}")
+                                .setText("${post.content.take(50)}...\n\n打开书友App查看详情：http://your-server:8080/post/${post.id}")
                                 .setChooserTitle("分享到")
                                 .startChooser()
                             scope.launch {
@@ -2705,7 +2705,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                         ShareCompat.IntentBuilder(activity)
                             .setType("text/plain")
                             .setSubject("书友社区动态")
-                            .setText("${post?.content?.take(50) ?: ""}...\n\n打开书友App查看详情：http://[REDACTED-SERVER-IP]:8080/post/$postId")
+                            .setText("${post?.content?.take(50) ?: ""}...\n\n打开书友App查看详情：http://your-server:8080/post/$postId")
                             .setChooserTitle("分享到")
                             .startChooser()
                     },
@@ -2783,7 +2783,7 @@ var leaderboard by remember { mutableStateOf<List<com.bookmate.app.data.model.Le
                             ShareCompat.IntentBuilder(activity)
                                 .setType("text/plain")
                                 .setSubject("推荐书籍：${detail.title}")
-                                .setText("我正在看《${detail.title}》，作者：${detail.author}\n\n你也来看看吧！\nhttp://[REDACTED-SERVER-IP]:8080/book/${detail.id}")
+                                .setText("我正在看《${detail.title}》，作者：${detail.author}\n\n你也来看看吧！\nhttp://your-server:8080/book/${detail.id}")
                                 .setChooserTitle("分享到")
                                 .startChooser()
                         },
